@@ -1,0 +1,740 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { LoginScreen } from './components/LoginScreen';
+import { NavigationShell } from './components/NavigationShell';
+import { UiLanguageProvider, useUiLanguage } from './contexts/UiLanguageContext';
+import { AdminPage } from './pages/AdminPage';
+import { AssistantPage } from './pages/AssistantPage';
+import { EducationPage } from './pages/EducationPage';
+import { HistoryView, ProfileView } from './pages/HistoryAndProfilePage';
+import { AllToolsView, HomeView } from './pages/HomeAndToolsPage';
+import { IslamicHafezPage } from './pages/IslamicHafezPage';
+import { MadrasahPage } from './pages/MadrasahPage';
+import { QuranPage } from './pages/QuranPage';
+import { StudyToolsPage } from './pages/StudyToolsPage';
+import { SubscriptionPage } from './pages/SubscriptionPage';
+import { normalizeLanguageCode } from './constants/languages';
+import { adminFetch, setStoredAdminToken } from './utils/adminToken';
+import {
+  fetchServerGoogleSession,
+  getStoredGoogleUser,
+  logoutGoogleUser,
+} from './utils/googleAuth';
+import {
+  createFallbackOfflineState,
+  loadOfflineSnapshot,
+  saveOfflineSnapshot,
+  useOnlineStatus,
+} from './utils/offlineStorage';
+import type {
+  AdminSessionInfo,
+  AppPage,
+  AppStateResponse,
+  ChatConversation,
+  GeminiModelId,
+  GoogleAuthUser,
+  HistoryItem,
+  QuotaState,
+  ResponseLanguageCode,
+} from './types';
+
+function isHiddenAdminLocation(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash.replace(/\/+$/, '').toLowerCase();
+  const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  return (
+    hash === '#/sathi-admin' ||
+    hash === '#sathi-admin' ||
+    pathname.endsWith('/sathi-admin') ||
+    params.get('portal') === 'admin'
+  );
+}
+
+interface AppInnerProps {
+  authUser: GoogleAuthUser | null;
+  onLoginSuccess: (nextUser: GoogleAuthUser, nextState?: AppStateResponse) => void;
+  onLogout: () => Promise<void>;
+  appState: AppStateResponse | null;
+  setAppState: React.Dispatch<React.SetStateAction<AppStateResponse | null>>;
+  adminSession: AdminSessionInfo;
+  setAdminSession: React.Dispatch<React.SetStateAction<AdminSessionInfo>>;
+  loading: boolean;
+  loadError: string | null;
+  isOnline: boolean;
+  onRetryConnection: () => Promise<void>;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => Promise<void>;
+  responseLanguage: ResponseLanguageCode;
+  onChangeLanguage: (nextLang: ResponseLanguageCode) => Promise<void>;
+  activeConversationId: string | null;
+  setActiveConversationId: React.Dispatch<React.SetStateAction<string | null>>;
+}
+
+function AppInner({
+  authUser,
+  onLoginSuccess,
+  onLogout,
+  appState,
+  setAppState,
+  adminSession,
+  setAdminSession,
+  loading,
+  loadError,
+  isOnline,
+  onRetryConnection,
+  theme,
+  onToggleTheme,
+  responseLanguage,
+  onChangeLanguage,
+  activeConversationId,
+  setActiveConversationId,
+}: AppInnerProps) {
+  const { uiLang, setUiLang, t } = useUiLanguage();
+  const [currentPage, setCurrentPage] = useState<AppPage>(() =>
+    isHiddenAdminLocation() ? 'admin' : 'assistant'
+  );
+  const [autoSpeak, setAutoSpeak] = useState(false);
+
+  const handleBusyChange = useCallback((_busy: boolean) => {}, []);
+
+  const [pendingEducationQuestion, setPendingEducationQuestion] = useState<string>('');
+
+  useEffect(() => {
+    const onLocationChange = () => {
+      if (isHiddenAdminLocation()) {
+        setCurrentPage('admin');
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        window.location.hash = '#/sathi-admin';
+        setCurrentPage('admin');
+      }
+    };
+    window.addEventListener('hashchange', onLocationChange);
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('hashchange', onLocationChange);
+      window.removeEventListener('popstate', onLocationChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const handleToggleUiLang = (nextUi: 'en' | 'bn') => {
+    setUiLang(nextUi);
+    void onChangeLanguage(nextUi);
+  };
+
+  const handleSelectResponseLanguage = (nextLang: ResponseLanguageCode) => {
+    if (nextLang === 'en' || nextLang === 'bn') {
+      setUiLang(nextLang);
+    }
+    void onChangeLanguage(nextLang);
+  };
+
+  const handleSwitchModel = async (modelId: GeminiModelId) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('sathi_active_model', modelId);
+    }
+    const res = await adminFetch('/api/model', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modelId }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.state) {
+      throw new Error(data?.error || 'Could not switch Gemini model.');
+    }
+    setAppState(data.state);
+  };
+
+  const handleNavigate = (nextPage: AppPage) => {
+    if (nextPage === 'admin') {
+      if (window.location.hash !== '#/sathi-admin') {
+        window.location.hash = '#/sathi-admin';
+      }
+    } else if (
+      window.location.hash.toLowerCase().startsWith('#/sathi-admin') ||
+      window.location.hash.toLowerCase().startsWith('#sathi-admin')
+    ) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
+    setCurrentPage(nextPage);
+    if (nextPage !== 'assistant') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleResultSuccess = (item: HistoryItem | undefined, quota: QuotaState) => {
+    setAppState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        quota,
+        history: item ? [item, ...prev.history].slice(0, 60) : prev.history,
+        analytics: {
+          ...prev.analytics,
+          totalRequests: prev.analytics.totalRequests + 1,
+        },
+      };
+    });
+  };
+
+  const handleQuotaUpdate = (quota: QuotaState) => {
+    setAppState((prev) => (prev ? { ...prev, quota } : prev));
+  };
+
+  const handleDeleteHistory = async (id: string) => {
+    const res = await fetch(`/api/history/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok) {
+      setAppState((prev) => (prev ? { ...prev, history: data.history } : prev));
+    }
+  };
+
+  const handleClearHistory = async () => {
+    const res = await fetch('/api/history/clear', { method: 'POST' });
+    const data = await res.json();
+    if (res.ok) {
+      setAppState((prev) => (prev ? { ...prev, history: data.history } : prev));
+    }
+  };
+
+  const handleConversationsChange = (conversations: ChatConversation[]) => {
+    setAppState((prev) => (prev ? { ...prev, conversations } : prev));
+  };
+
+  const handleNewChat = async () => {
+    try {
+      const res = await fetch('/api/conversations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: responseLanguage }),
+      });
+      const data = (await res.json()) as {
+        conversation?: ChatConversation;
+        conversations?: ChatConversation[];
+      };
+      if (res.ok && data.conversations) {
+        handleConversationsChange(data.conversations);
+        setActiveConversationId(data.conversation?.id ?? null);
+      } else {
+        setActiveConversationId(null);
+      }
+    } catch {
+      setActiveConversationId(null);
+    }
+    if (currentPage !== 'assistant') {
+      handleNavigate('assistant');
+    }
+  };
+
+  const handleDeleteConversationFromHistory = async (id: string) => {
+    try {
+      const res = await fetch(`/api/conversations/${id}`, { method: 'DELETE' });
+      const data = (await res.json()) as { conversations?: ChatConversation[] };
+      if (res.ok && data.conversations) {
+        handleConversationsChange(data.conversations);
+        if (activeConversationId === id) {
+          setActiveConversationId(data.conversations[0]?.id ?? null);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  if (!authUser && currentPage !== 'admin') {
+    return (
+      <LoginScreen
+        onSuccess={(signedInUser, nextState) => {
+          onLoginSuccess(signedInUser, nextState);
+          setCurrentPage('assistant');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-black text-zinc-200 gap-3">
+        <Loader2 className="w-7 h-7 animate-spin text-blue-500" />
+        <p className="text-sm font-medium">{t('Loading Sathi AI BD...', 'Sathi AI BD লোড হচ্ছে...')}</p>
+      </div>
+    );
+  }
+
+  if (!appState) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-black p-6 text-center gap-4">
+        <p className="text-sm text-rose-400 font-medium">
+          {loadError || t('Unable to load data.', 'তথ্য পাওয়া যায়নি')}
+        </p>
+        <button
+          type="button"
+          onClick={onRetryConnection}
+          className="px-5 py-2.5 min-h-[44px] rounded-xl bg-blue-600 text-white text-sm font-semibold"
+        >
+          {t('Try Again', 'আবার চেষ্টা করুন')}
+        </button>
+      </div>
+    );
+  }
+
+  const aiFeatures = appState.appSettings.aiFeatures;
+  const educationHistory = appState.history.filter((h) => h.tool === 'education');
+
+  return (
+    <NavigationShell
+      currentPage={currentPage}
+      onNavigate={handleNavigate}
+      user={appState.user}
+      accountStatus={appState.accountStatus}
+      subscription={appState.subscription}
+      quota={appState.quota}
+      appSettings={appState.appSettings}
+      isAdminAuthenticated={adminSession.authenticated}
+      onSecretAdminTrigger={() => handleNavigate('admin')}
+      uiLang={uiLang}
+      onToggleUiLang={handleToggleUiLang}
+      responseLanguage={responseLanguage}
+      onChangeLanguage={handleSelectResponseLanguage}
+      activeModel={appState.integrations.geminiModel}
+      availableModels={appState.integrations.availableModels}
+      onSwitchModel={handleSwitchModel}
+      isOnline={isOnline}
+      conversations={appState.conversations || []}
+      activeConversationId={activeConversationId}
+      onSelectConversation={setActiveConversationId}
+      onConversationsChange={handleConversationsChange}
+      onNewChat={handleNewChat}
+      autoSpeak={autoSpeak}
+      onToggleAutoSpeak={() => setAutoSpeak((v) => !v)}
+      onLogout={onLogout}
+    >
+      {currentPage === 'assistant' && (
+        <AssistantPage
+          enabled={aiFeatures?.generalChatEnabled ?? true}
+          isOnline={isOnline}
+          conversations={appState.conversations || []}
+          activeConversationId={activeConversationId}
+          onSelectConversation={setActiveConversationId}
+          onConversationsChange={handleConversationsChange}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onQuotaUpdate={handleQuotaUpdate}
+          autoSpeak={autoSpeak}
+        />
+      )}
+
+      {currentPage === 'home' && (
+        <HomeView
+          user={appState.user}
+          subscription={appState.subscription}
+          quota={appState.quota}
+          history={appState.history}
+          aiFeatures={aiFeatures}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          onNavigate={handleNavigate}
+          onQuickEducationAsk={(q) => {
+            setPendingEducationQuestion(q);
+            handleNavigate('education');
+          }}
+        />
+      )}
+
+      {currentPage === 'tools' && (
+        <AllToolsView onNavigate={handleNavigate} aiFeatures={aiFeatures} />
+      )}
+
+      {currentPage === 'education' && (
+        <EducationPage
+          enabled={aiFeatures?.educationEnabled ?? true}
+          isOnline={isOnline}
+          educationHistory={educationHistory}
+          initialQuestion={pendingEducationQuestion}
+          onClearInitialQuestion={() => setPendingEducationQuestion('')}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'study_tools' && (
+        <StudyToolsPage
+          isOnline={isOnline}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'qawmi' && (
+        <MadrasahPage
+          board="qawmi"
+          isOnline={isOnline}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'alia' && (
+        <MadrasahPage
+          board="alia"
+          isOnline={isOnline}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'islamic' && (
+        <IslamicHafezPage
+          isOnline={isOnline}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'quran' && <QuranPage />}
+
+      {currentPage === 'subscription' && (
+        <SubscriptionPage
+          subscription={appState.subscription}
+          quota={appState.quota}
+          plans={appState.plans}
+          payments={appState.payments}
+          paymentConfig={appState.appSettings.paymentConfig}
+          onStateSync={setAppState}
+        />
+      )}
+
+      {currentPage === 'history' && (
+        <HistoryView
+          history={appState.history}
+          conversations={appState.conversations || []}
+          responseLanguage={responseLanguage}
+          onDeleteItem={handleDeleteHistory}
+          onClearAll={handleClearHistory}
+          onOpenConversation={(convId) => {
+            setActiveConversationId(convId);
+            handleNavigate('assistant');
+          }}
+          onDeleteConversation={handleDeleteConversationFromHistory}
+        />
+      )}
+
+      {currentPage === 'profile' && (
+        <ProfileView
+          user={appState.user}
+          subscription={appState.subscription}
+          quota={appState.quota}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          responseLanguage={responseLanguage}
+          onChangeLanguage={handleSelectResponseLanguage}
+          onStateSync={setAppState}
+          onNavigate={handleNavigate}
+          onLogout={onLogout}
+        />
+      )}
+
+      {currentPage === 'admin' && (
+        <AdminPage
+          adminSession={adminSession}
+          onSessionChange={setAdminSession}
+          onAppStateSync={setAppState}
+          onExitAdmin={() => {
+            if (window.location.hash === '#/sathi-admin' || window.location.hash === '#sathi-admin') {
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+            handleNavigate('assistant');
+          }}
+        />
+      )}
+    </NavigationShell>
+  );
+}
+
+export default function App() {
+  const [authUser, setAuthUser] = useState<GoogleAuthUser | null>(() => getStoredGoogleUser());
+  const [appState, setAppState] = useState<AppStateResponse | null>(null);
+  const [adminSession, setAdminSession] = useState<AdminSessionInfo>({
+    authenticated: false,
+    role: 'user',
+    email: null,
+    configured: false,
+    setupRequired: true,
+    missingVars: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+  const [responseLanguage, setResponseLanguage] = useState<ResponseLanguageCode>(() => {
+    if (typeof window !== 'undefined') {
+      const savedResp = window.localStorage.getItem('sathi_response_lang');
+      if (savedResp) return normalizeLanguageCode(savedResp);
+      const savedUi = window.localStorage.getItem('sathi_ui_lang');
+      if (savedUi === 'bn' || savedUi === 'en') return savedUi;
+    }
+    return 'en';
+  });
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const { isOnline, setIsOnline, recheckConnection } = useOnlineStatus();
+
+  const applyAppState = useCallback(
+    (data: AppStateResponse, activeGoogleUser?: GoogleAuthUser | null) => {
+      let nextState = data;
+      const effectiveGoogleUser =
+        activeGoogleUser !== undefined ? activeGoogleUser : getStoredGoogleUser();
+
+      if (effectiveGoogleUser) {
+        nextState = {
+          ...nextState,
+          user: {
+            ...nextState.user,
+            id: effectiveGoogleUser.uid || nextState.user.id,
+            name: effectiveGoogleUser.name || nextState.user.name,
+            email: effectiveGoogleUser.email || nextState.user.email,
+            avatarUrl: effectiveGoogleUser.photoURL || nextState.user.avatarUrl,
+          },
+        };
+      }
+
+      if (typeof window !== 'undefined') {
+        const savedModel = window.localStorage.getItem('sathi_active_model') as GeminiModelId | null;
+        const isValidSaved =
+          savedModel && nextState.integrations.availableModels.some((m) => m.id === savedModel);
+        if (
+          isValidSaved &&
+          nextState.appSettings.aiSettings.allowUserModelSwitch &&
+          savedModel !== nextState.integrations.geminiModel
+        ) {
+          nextState = {
+            ...nextState,
+            integrations: {
+              ...nextState.integrations,
+              geminiModel: savedModel,
+            },
+          };
+          void adminFetch('/api/model', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ modelId: savedModel }),
+          }).catch(() => {});
+        }
+      }
+
+      setAppState(nextState);
+      saveOfflineSnapshot(nextState);
+      if (typeof window !== 'undefined') {
+        const explicitTheme = window.localStorage.getItem('sathi_theme_override');
+        setTheme(explicitTheme === 'light' ? 'light' : 'dark');
+      } else {
+        setTheme('dark');
+      }
+      if (typeof window !== 'undefined') {
+        const savedResp = window.localStorage.getItem('sathi_response_lang');
+        const savedUi = window.localStorage.getItem('sathi_ui_lang');
+        const localPreferred = savedResp
+          ? normalizeLanguageCode(savedResp)
+          : savedUi === 'bn' || savedUi === 'en'
+            ? savedUi
+            : null;
+        if (localPreferred) {
+          setResponseLanguage(localPreferred);
+          if (localPreferred !== nextState.user.preferredLanguage) {
+            void fetch('/api/language', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ language: localPreferred }),
+            }).catch(() => {});
+          }
+        } else {
+          setResponseLanguage(normalizeLanguageCode(nextState.user.preferredLanguage));
+        }
+      } else {
+        setResponseLanguage(normalizeLanguageCode(nextState.user.preferredLanguage));
+      }
+      setActiveConversationId((prev) => prev ?? nextState.conversations?.[0]?.id ?? null);
+    },
+    []
+  );
+
+  const fetchState = useCallback(async () => {
+    try {
+      const [stateRes, sessionRes, serverUser] = await Promise.all([
+        fetch('/api/state', { credentials: 'same-origin' }),
+        adminFetch('/api/auth/session'),
+        fetchServerGoogleSession(),
+      ]);
+      if (!stateRes.ok) throw new Error('Unable to load data from server.');
+      const data = (await stateRes.json()) as AppStateResponse;
+      const effectiveUser = serverUser ?? getStoredGoogleUser();
+      if (serverUser) {
+        setAuthUser(serverUser);
+      }
+      applyAppState(data, effectiveUser);
+      setIsOnline(true);
+      if (sessionRes.ok) {
+        const sessionData = (await sessionRes.json()) as AdminSessionInfo;
+        if (!sessionData.authenticated) {
+          setStoredAdminToken(null);
+        }
+        setAdminSession(sessionData);
+      }
+      setLoadError(null);
+    } catch {
+      const snapshot = loadOfflineSnapshot();
+      const storedUser = getStoredGoogleUser();
+      applyAppState(snapshot ? snapshot.state : createFallbackOfflineState(), storedUser);
+      setIsOnline(false);
+      setLoadError(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [applyAppState, setIsOnline]);
+
+  const handleLoginSuccess = useCallback(
+    (signedInUser: GoogleAuthUser, nextState?: AppStateResponse) => {
+      setAuthUser(signedInUser);
+      if (nextState) {
+        applyAppState(nextState, signedInUser);
+      } else {
+        void fetchState();
+      }
+    },
+    [applyAppState, fetchState]
+  );
+
+  const handleLogout = useCallback(async () => {
+    await logoutGoogleUser();
+    setAuthUser(null);
+  }, []);
+
+  useEffect(() => {
+    fetchState();
+  }, [fetchState]);
+
+  useEffect(() => {
+    if (appState) {
+      saveOfflineSnapshot(appState);
+    }
+  }, [appState]);
+
+  useEffect(() => {
+    if (isOnline) {
+      void fetchState();
+    }
+  }, [isOnline, fetchState]);
+
+  const handleRetryConnection = async () => {
+    const ok = await recheckConnection();
+    if (ok) {
+      await fetchState();
+    }
+  };
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [theme]);
+
+  const handleToggleTheme = async () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('sathi_theme_override', nextTheme);
+    }
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: nextTheme }),
+      });
+      const data = await res.json();
+      if (res.ok && data.state) {
+        setAppState(data.state);
+      }
+    } catch {
+      // Theme still applied locally
+    }
+  };
+
+  const handleChangeLanguage = async (nextLang: ResponseLanguageCode) => {
+    setResponseLanguage(nextLang);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('sathi_response_lang', nextLang);
+      if (nextLang === 'en' || nextLang === 'bn') {
+        window.localStorage.setItem('sathi_ui_lang', nextLang);
+      }
+    }
+    try {
+      const res = await fetch('/api/language', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: nextLang }),
+      });
+      const data = await res.json();
+      if (res.ok && data.state) {
+        setAppState(data.state);
+      }
+    } catch {
+      // Language still applied locally
+    }
+  };
+
+  return (
+    <UiLanguageProvider defaultLanguage={appState?.appSettings?.defaultLanguage ?? 'en'}>
+      <AppInner
+        authUser={authUser}
+        onLoginSuccess={handleLoginSuccess}
+        onLogout={handleLogout}
+        appState={appState}
+        setAppState={setAppState}
+        adminSession={adminSession}
+        setAdminSession={setAdminSession}
+        loading={loading}
+        loadError={loadError}
+        isOnline={isOnline}
+        onRetryConnection={handleRetryConnection}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        responseLanguage={responseLanguage}
+        onChangeLanguage={handleChangeLanguage}
+        activeConversationId={activeConversationId}
+        setActiveConversationId={setActiveConversationId}
+      />
+    </UiLanguageProvider>
+  );
+}

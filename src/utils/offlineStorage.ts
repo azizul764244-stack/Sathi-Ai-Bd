@@ -1,0 +1,209 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { AppStateResponse } from '../types';
+
+const OFFLINE_SNAPSHOT_KEY = 'sathi_offline_state_v1';
+
+export interface OfflineSnapshot {
+  state: AppStateResponse;
+  savedAt: string;
+}
+
+export function saveOfflineSnapshot(state: AppStateResponse): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const payload: OfflineSnapshot = {
+      state,
+      savedAt: new Date().toISOString(),
+    };
+    window.localStorage.setItem(OFFLINE_SNAPSHOT_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadOfflineSnapshot(): OfflineSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as OfflineSnapshot;
+    if (parsed && parsed.state && parsed.state.user && parsed.state.subscription) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function createFallbackOfflineState(): AppStateResponse {
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    user: {
+      id: 'usr_sathi_01',
+      name: 'Sathi User',
+      phone: '',
+      email: '',
+      avatarUrl: '/sathi-logo.png',
+      location: 'Bangladesh',
+      preferredLanguage: 'en',
+      theme: 'dark',
+    },
+    accountStatus: 'active',
+    subscription: {
+      planId: 'free',
+      planNameBn: 'ফ্রি স্টার্টার প্ল্যান',
+      status: 'active',
+      isPaid: false,
+      priceBdt: 0,
+      activatedAt: null,
+      expiresAt: null,
+    },
+    quota: {
+      usedToday: 0,
+      dailyLimit: 12,
+      monthlyUsed: 0,
+      monthlyLimit: 150,
+      lastResetDate: today,
+    },
+    plans: [],
+    payments: [],
+    history: [],
+    conversations: [],
+    ads: {
+      networkMode: 'demo_house',
+      admobConfig: {
+        providerMode: 'demo_house',
+        testMode: false,
+        appId: '',
+        bannerUnitId: '',
+        entryInterstitialUnitId: '',
+        studyInterstitialUnitId: '',
+        adsenseClientId: '',
+        adsenseBannerSlot: '',
+        adsenseInterstitialSlot: '',
+      },
+      banner: {
+        enabled: false,
+        title: '',
+        subtitle: '',
+        ctaText: '',
+        targetPage: 'subscription',
+        sponsorLabel: '',
+      },
+      interstitial: {
+        enabled: false,
+        maxPerSession: 0,
+        title: '',
+        description: '',
+        ctaText: '',
+        targetPage: 'subscription',
+      },
+      stats: {
+        bannerImpressions: 0,
+        interstitialImpressions: 0,
+        clicks: 0,
+      },
+    },
+    appSettings: {
+      defaultLanguage: 'en',
+      paymentConfig: {
+        bkashEnabled: true,
+        bkashNumber: '01944527151',
+        nagadEnabled: true,
+        nagadNumber: '01354848807',
+        rocketEnabled: false,
+        rocketNumber: '',
+        cardEnabled: false,
+        sendMoneyNoteEn:
+          'Send Money to the selected bKash or Nagad Personal number, then enter your sender number and TrxID below.',
+        sendMoneyNoteBn:
+          'নির্বাচিত বিকাশ বা নগদ পার্সোনাল নম্বরে Send Money করে নিচে আপনার প্রেরক নম্বর ও ট্রানজেকশন আইডি (TrxID) দিন।',
+      },
+      aiFeatures: {
+        educationEnabled: true,
+        generalChatEnabled: true,
+        imageGenerationEnabled: false,
+        videoGenerationEnabled: false,
+      },
+      announcement: {
+        enabled: false,
+        title: '',
+        message: '',
+        type: 'info',
+      },
+      maintenanceMode: {
+        enabled: false,
+        messageBn: '',
+      },
+      aiSettings: {
+        enabled: true,
+        cacheEnabled: true,
+        allowUserModelSwitch: true,
+        streamEnabled: true,
+      },
+    },
+    integrations: {
+      geminiConnected: true,
+      geminiModel: 'gemini-3.1-flash-lite-preview',
+      freeModeOnly: true,
+      availableModels: [],
+      searchGroundingReady: true,
+      imageGenReady: false,
+      videoGenReady: false,
+      videoApiConnected: false,
+      videoApiLabel: 'Free Text Storyboard (Video API Disabled)',
+      photoCloudApiConnected: true,
+      photoCloudApiLabel: '100% Free Canvas Editor & Vision',
+    },
+    analytics: {
+      totalRequests: 0,
+      activeUsers: 1,
+      pendingPaymentsCount: 0,
+      verifiedRevenueBdt: 0,
+    },
+  };
+}
+
+export function useOnlineStatus() {
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const recheckConnection = useCallback(async (): Promise<boolean> => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setIsOnline(false);
+      return false;
+    }
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 3500);
+      const res = await fetch('/api/state', {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      window.clearTimeout(timer);
+      const ok = res.ok;
+      setIsOnline(ok);
+      return ok;
+    } catch {
+      setIsOnline(false);
+      return false;
+    }
+  }, []);
+
+  return { isOnline, setIsOnline, recheckConnection };
+}
