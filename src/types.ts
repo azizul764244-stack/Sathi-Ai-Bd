@@ -103,6 +103,7 @@ export interface RegisteredUserRecord {
   location: string;
   status: UserAccountStatus;
   role: 'user';
+  authProvider?: 'google' | 'email' | 'admin_created';
   subscription: SubscriptionState;
   quota: QuotaState;
   totalRequests: number;
@@ -361,6 +362,10 @@ export interface AdminDashboardData {
     suspendedUsers: number;
     newUsersToday: number;
     newUsersLast7Days: number;
+    newUsersThisMonth: number;
+    totalConversations: number;
+    totalMessages: number;
+    usersByDate: { date: string; count: number }[];
     freeUsers: number;
     proUsers: number;
     dailyAiRequests: number;

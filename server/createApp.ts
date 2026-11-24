@@ -41,9 +41,11 @@ import {
   getConversations,
   getFullState,
   isValidGeminiModelId,
+  loginLocalUser,
   loginOrRegisterGoogleUser,
   recordAdminLog,
   recordApiLog,
+  registerLocalUser,
   rejectPaymentRequest,
   submitPaymentRequest,
   trackAdEvent,
@@ -87,12 +89,16 @@ import type {
   SubscriptionPlanId,
 } from '../src/types.js';
 import {
+  checkUserAuthRateLimit,
   clearUserSessionCookie,
   createSignedOAuthState,
   exchangeGoogleAuthCode,
   getGoogleOAuthConfig,
   getUserSessionFromRequest,
+  isValidEmailAddress,
   issueUserSessionCookie,
+  recordFailedUserAuthAttempt,
+  resetUserAuthRateLimit,
   resolveRequestOrigin,
   verifyGoogleAccessToken,
   verifySameOriginMutation,
@@ -202,11 +208,15 @@ function initSse(res: express.Response): (payload: unknown) => void {
   };
 }
 
-function resolveRequestedLanguage(bodyLang: unknown): ResponseLanguageCode {
+function getSessionUserId(req: express.Request): string | undefined {
+  return getUserSessionFromRequest(req)?.uid;
+}
+
+function resolveRequestedLanguage(bodyLang: unknown, sessionUserId?: string): ResponseLanguageCode {
   if (typeof bodyLang === 'string' && bodyLang.trim()) {
     return normalizeLanguageCode(bodyLang);
   }
-  return getFullState().user.preferredLanguage;
+  return getFullState(sessionUserId).user.preferredLanguage;
 }
 
 function resolveRequestedModel(bodyModelId: unknown): string {
@@ -230,7 +240,7 @@ app.get('/api/state', (req, res) => {
   if (sessionUser) {
     ensureGoogleUserActive(sessionUser);
   }
-  res.json(getFullState());
+  res.json(getFullState(sessionUser?.uid));
 });
 
 // ============================================================
@@ -260,11 +270,111 @@ app.get('/api/auth/google/config', (req, res) => {
 app.get('/api/auth/user/session', (req, res) => {
   const authUser = getUserSessionFromRequest(req);
   if (!authUser) {
-    res.json({ authenticated: false, authUser: null });
+    res.json({ authenticated: false, authUser: null, accountStatus: 'active' });
     return;
   }
-  ensureGoogleUserActive(authUser);
-  res.json({ authenticated: true, authUser });
+  const activeCheck = ensureGoogleUserActive(authUser);
+  res.json({ authenticated: true, authUser, accountStatus: activeCheck.status });
+});
+
+app.post('/api/auth/register', (req, res) => {
+  if (!verifySameOriginMutation(req)) {
+    res.status(403).json({ error: 'Invalid request origin.' });
+    return;
+  }
+
+  const ip = getClientIp(req);
+  const rate = checkUserAuthRateLimit(ip);
+  if (!rate.allowed) {
+    res.status(429).json({
+      error: `অতিরিক্ত চেষ্টার কারণে সাময়িকভাবে সীমাবদ্ধ করা হয়েছে। ${rate.retryAfterSec} সেকেন্ড পর চেষ্টা করুন।`,
+      retryAfterSec: rate.retryAfterSec,
+    });
+    return;
+  }
+
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : undefined;
+  const location = typeof req.body?.location === 'string' ? req.body.location.trim() : undefined;
+
+  if (!isValidEmailAddress(email)) {
+    res.status(400).json({ error: 'অনুগ্রহ করে একটি বৈধ ইমেইল ঠিকানা লিখুন।' });
+    return;
+  }
+
+  const outcome = registerLocalUser({ name, email, password, phone, location });
+  if (!outcome.ok) {
+    recordFailedUserAuthAttempt(ip);
+    res.status(outcome.code === 'EMAIL_EXISTS' ? 409 : 400).json({
+      error: outcome.message,
+      code: outcome.code,
+    });
+    return;
+  }
+
+  resetUserAuthRateLimit(ip);
+  const authUser: GoogleAuthUser = {
+    uid: outcome.user.id,
+    name: outcome.user.name,
+    email: outcome.user.email,
+    photoURL: outcome.user.avatarUrl || '/sathi-logo.png',
+    loggedInAt: new Date().toISOString(),
+  };
+  issueUserSessionCookie(req, res, authUser);
+  res.status(201).json({
+    ok: true,
+    isNewUser: true,
+    authUser,
+    state: getFullState(outcome.user.id),
+  });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  if (!verifySameOriginMutation(req)) {
+    res.status(403).json({ error: 'Invalid request origin.' });
+    return;
+  }
+
+  const ip = getClientIp(req);
+  const rate = checkUserAuthRateLimit(ip);
+  if (!rate.allowed) {
+    res.status(429).json({
+      error: `অতিরিক্ত ভুল লগইন চেষ্টার কারণে সাময়িকভাবে সীমাবদ্ধ করা হয়েছে। ${rate.retryAfterSec} সেকেন্ড পর চেষ্টা করুন।`,
+      retryAfterSec: rate.retryAfterSec,
+    });
+    return;
+  }
+
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  const outcome = loginLocalUser({ email, password });
+  if (!outcome.ok) {
+    recordFailedUserAuthAttempt(ip);
+    res.status(outcome.code === 'ACCOUNT_SUSPENDED' ? 403 : 401).json({
+      error: outcome.message,
+      code: outcome.code,
+    });
+    return;
+  }
+
+  resetUserAuthRateLimit(ip);
+  const authUser: GoogleAuthUser = {
+    uid: outcome.user.id,
+    name: outcome.user.name,
+    email: outcome.user.email,
+    photoURL: outcome.user.avatarUrl || '/sathi-logo.png',
+    loggedInAt: new Date().toISOString(),
+  };
+  issueUserSessionCookie(req, res, authUser);
+  res.json({
+    ok: true,
+    isNewUser: false,
+    authUser,
+    state: getFullState(outcome.user.id),
+  });
 });
 
 app.post('/api/auth/google/token', async (req, res) => {
@@ -285,7 +395,14 @@ app.post('/api/auth/google/token', async (req, res) => {
 
   try {
     const identity = await verifyGoogleAccessToken(accessToken, cfg.clientId);
-    const { user, isNewUser } = loginOrRegisterGoogleUser(identity);
+    const { user, isNewUser, suspended } = loginOrRegisterGoogleUser(identity);
+    if (suspended) {
+      res.status(403).json({
+        error: 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
+        code: 'ACCOUNT_SUSPENDED',
+      });
+      return;
+    }
     const authUser: GoogleAuthUser = {
       uid: user.id,
       name: user.name,
@@ -298,7 +415,7 @@ app.post('/api/auth/google/token', async (req, res) => {
       ok: true,
       isNewUser,
       authUser,
-      state: getFullState(),
+      state: getFullState(user.id),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Google sign-in verification failed.';
@@ -319,7 +436,14 @@ app.post('/api/auth/google/demo', (req, res) => {
     avatarUrl: '/sathi-logo.png',
   };
 
-  const { user, isNewUser } = loginOrRegisterGoogleUser(demoIdentity);
+  const { user, isNewUser, suspended } = loginOrRegisterGoogleUser(demoIdentity);
+  if (suspended) {
+    res.status(403).json({
+      error: 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
+      code: 'ACCOUNT_SUSPENDED',
+    });
+    return;
+  }
   const authUser: GoogleAuthUser = {
     uid: user.id,
     name: user.name,
@@ -333,7 +457,7 @@ app.post('/api/auth/google/demo', (req, res) => {
     demoMode: true,
     isNewUser,
     authUser,
-    state: getFullState(),
+    state: getFullState(user.id),
   });
 });
 
@@ -373,7 +497,7 @@ app.get(['/api/auth/google/callback', '/api/auth/google/callback/'], async (req,
         <p>Google Sign-In cancelled or failed: ${escapeHtml(rawError)}</p>
         <script>
           if (window.opener) {
-            window.opener.postMessage({ type: 'GOOGLE_OAUTH_AUTH_ERROR', error: ${JSON.stringify(rawError).replace(/</g, '\\u003c')} }, '*');
+            window.opener.postMessage({ type: 'GOOGLE_OAUTH_AUTH_ERROR', error: ${JSON.stringify(rawError).replace(/</g, '\\u003c')} }, window.location.origin);
             window.close();
           }
         </script>
@@ -398,7 +522,25 @@ app.get(['/api/auth/google/callback', '/api/auth/google/callback/'], async (req,
   try {
     const redirectUri = `${verifiedState.origin}/api/auth/google/callback`;
     const identity = await exchangeGoogleAuthCode(code, redirectUri, cfg.clientId, cfg.clientSecret);
-    const { user, isNewUser } = loginOrRegisterGoogleUser(identity);
+    const { user, isNewUser, suspended } = loginOrRegisterGoogleUser(identity);
+    if (suspended) {
+      const suspendedJson = JSON.stringify({
+        type: 'GOOGLE_OAUTH_AUTH_ERROR',
+        error: 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।',
+      }).replace(/</g, '\\u003c');
+      res.status(403).send(
+        `<!doctype html><html><body style="font-family:sans-serif;padding:24px;text-align:center;">
+          <p>আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।</p>
+          <script>
+            if (window.opener) {
+              window.opener.postMessage(${suspendedJson}, window.location.origin);
+              window.close();
+            }
+          </script>
+        </body></html>`
+      );
+      return;
+    }
     const authUser: GoogleAuthUser = {
       uid: user.id,
       name: user.name,
@@ -421,7 +563,7 @@ app.get(['/api/auth/google/callback', '/api/auth/google/callback/'], async (req,
           <p>Authentication successful. Returning to Sathi AI BD...</p>
           <script>
             if (window.opener) {
-              window.opener.postMessage(${payloadJson}, '*');
+              window.opener.postMessage(${payloadJson}, window.location.origin);
               window.close();
             } else {
               window.location.replace('/');
@@ -479,10 +621,11 @@ app.post('/api/gemini/test', async (req, res) => {
 });
 
 app.post('/api/language', (req, res) => {
+  const sessionUserId = getSessionUserId(req);
   const rawLang = req.body?.language ?? req.body?.preferredLanguage;
   const lang = normalizeLanguageCode(typeof rawLang === 'string' ? rawLang : undefined);
-  const user = updateProfile({ preferredLanguage: lang });
-  res.json({ user, state: getFullState() });
+  const user = updateProfile({ preferredLanguage: lang }, sessionUserId);
+  res.json({ user, state: getFullState(sessionUserId) });
 });
 
 // ============================================================
@@ -610,9 +753,10 @@ app.post('/api/ai/education', async (req, res) => {
     return;
   }
 
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
-  const quotaCheck = checkFeatureAvailable('educationEnabled');
+  const quotaCheck = checkFeatureAvailable('educationEnabled', sessionUserId);
   if (!quotaCheck.ok) {
     sendAccessDeniedOrQuota(res, quotaCheck, '/api/ai/education', 'education', lang);
     return;
@@ -634,7 +778,9 @@ app.post('/api/ai/education', async (req, res) => {
         (text) => writeSse({ type: 'delta', text })
       );
 
-      const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+      const updatedQuota = result.cached
+        ? getFullState(sessionUserId).quota
+        : consumeQuota(sessionUserId);
       const historyItem = addHistoryItem({
         tool: 'education',
         toolLabelBn: 'শিক্ষা AI',
@@ -688,7 +834,9 @@ app.post('/api/ai/education', async (req, res) => {
       },
       () => {}
     );
-    const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+    const updatedQuota = result.cached
+      ? getFullState(sessionUserId).quota
+      : consumeQuota(sessionUserId);
     const historyItem = addHistoryItem({
       tool: 'education',
       toolLabelBn: 'শিক্ষা AI',
@@ -731,9 +879,10 @@ app.post('/api/ai/jobs', async (req, res) => {
     return;
   }
 
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
-  const quotaCheck = checkQuotaAvailable();
+  const quotaCheck = checkQuotaAvailable(sessionUserId);
   if (!quotaCheck.ok) {
     sendAccessDeniedOrQuota(res, quotaCheck, '/api/ai/jobs', 'jobs', lang);
     return;
@@ -754,7 +903,9 @@ app.post('/api/ai/jobs', async (req, res) => {
         (text) => writeSse({ type: 'delta', text })
       );
 
-      const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+      const updatedQuota = result.cached
+        ? getFullState(sessionUserId).quota
+        : consumeQuota(sessionUserId);
       const historyItem = addHistoryItem({
         tool: 'jobs',
         toolLabelBn: 'বিদেশে চাকরি',
@@ -809,7 +960,9 @@ app.post('/api/ai/jobs', async (req, res) => {
       },
       () => {}
     );
-    const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+    const updatedQuota = result.cached
+      ? getFullState(sessionUserId).quota
+      : consumeQuota(sessionUserId);
     const historyItem = addHistoryItem({
       tool: 'jobs',
       toolLabelBn: 'বিদেশে চাকরি',
@@ -853,9 +1006,10 @@ app.post('/api/ai/health', async (req, res) => {
     return;
   }
 
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
-  const quotaCheck = checkQuotaAvailable();
+  const quotaCheck = checkQuotaAvailable(sessionUserId);
   if (!quotaCheck.ok) {
     sendAccessDeniedOrQuota(res, quotaCheck, '/api/ai/health', 'health', lang);
     return;
@@ -874,7 +1028,9 @@ app.post('/api/ai/health', async (req, res) => {
         (text) => writeSse({ type: 'delta', text })
       );
 
-      const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+      const updatedQuota = result.cached
+        ? getFullState(sessionUserId).quota
+        : consumeQuota(sessionUserId);
       const historyItem = addHistoryItem({
         tool: 'health',
         toolLabelBn: 'স্বাস্থ্য সহকারী',
@@ -926,7 +1082,9 @@ app.post('/api/ai/health', async (req, res) => {
       },
       () => {}
     );
-    const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+    const updatedQuota = result.cached
+      ? getFullState(sessionUserId).quota
+      : consumeQuota(sessionUserId);
     const historyItem = addHistoryItem({
       tool: 'health',
       toolLabelBn: 'স্বাস্থ্য সহকারী',
@@ -959,7 +1117,8 @@ app.post('/api/ai/health', async (req, res) => {
 app.post('/api/ai/social', async (req, res) => {
   const startedAt = Date.now();
   const { platform, topic, tone, responseLanguage, modelId } = req.body ?? {};
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
 
   try {
@@ -968,7 +1127,7 @@ app.post('/api/ai/social', async (req, res) => {
       return;
     }
 
-    const quotaCheck = checkQuotaAvailable();
+    const quotaCheck = checkQuotaAvailable(sessionUserId);
     if (!quotaCheck.ok) {
       sendAccessDeniedOrQuota(res, quotaCheck, '/api/ai/social', 'social', lang);
       return;
@@ -982,7 +1141,7 @@ app.post('/api/ai/social', async (req, res) => {
       modelId: requestedModel,
     });
 
-    const updatedQuota = consumeQuota();
+    const updatedQuota = consumeQuota(sessionUserId);
 
     const formattedResponse =
       lang === 'en'
@@ -1033,7 +1192,8 @@ app.post('/api/ai/social', async (req, res) => {
 app.post('/api/ai/video-prompt', async (req, res) => {
   const startedAt = Date.now();
   const { idea, mode, style, aspectRatio, responseLanguage, modelId } = req.body ?? {};
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
 
   try {
@@ -1042,7 +1202,7 @@ app.post('/api/ai/video-prompt', async (req, res) => {
       return;
     }
 
-    const quotaCheck = checkFeatureAvailable('videoGenerationEnabled');
+    const quotaCheck = checkFeatureAvailable('videoGenerationEnabled', sessionUserId);
     if (!quotaCheck.ok) {
       sendAccessDeniedOrQuota(res, quotaCheck, '/api/ai/video-prompt', 'video', lang);
       return;
@@ -1057,7 +1217,7 @@ app.post('/api/ai/video-prompt', async (req, res) => {
       modelId: requestedModel,
     });
 
-    const updatedQuota = consumeQuota();
+    const updatedQuota = consumeQuota(sessionUserId);
 
     const historyItem = addHistoryItem({
       tool: 'video',
@@ -1108,7 +1268,8 @@ app.post('/api/video/generate', async (req, res) => {
       : duration !== undefined
         ? Number(duration)
         : 6;
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
 
   try {
@@ -1117,7 +1278,7 @@ app.post('/api/video/generate', async (req, res) => {
       return;
     }
 
-    const quotaCheck = checkFeatureAvailable('videoGenerationEnabled');
+    const quotaCheck = checkFeatureAvailable('videoGenerationEnabled', sessionUserId);
     if (!quotaCheck.ok) {
       sendAccessDeniedOrQuota(res, quotaCheck, '/api/video/generate', 'video', lang);
       return;
@@ -1133,7 +1294,7 @@ app.post('/api/video/generate', async (req, res) => {
         responseLanguage: lang,
         modelId: requestedModel,
       });
-      const updatedQuota = consumeQuota();
+      const updatedQuota = consumeQuota(sessionUserId);
       logAiOutcome({
         endpoint: '/api/video/generate',
         tool: 'video',
@@ -1164,7 +1325,7 @@ app.post('/api/video/generate', async (req, res) => {
       imageMimeType: typeof imageMimeType === 'string' ? imageMimeType : undefined,
     });
 
-    const updatedQuota = consumeQuota();
+    const updatedQuota = consumeQuota(sessionUserId);
     const historyItem = addHistoryItem({
       tool: 'video',
       toolLabelBn: 'ভিডিও স্টুডিও (Flow AI)',
@@ -1233,11 +1394,12 @@ app.post('/api/ai/image-generate', async (req, res) => {
 app.post('/api/ai/photo-advisor', async (req, res) => {
   const startedAt = Date.now();
   const { topic, imageBase64, imageMimeType, responseLanguage, modelId } = req.body ?? {};
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
 
   try {
-    const quotaCheck = checkQuotaAvailable();
+    const quotaCheck = checkQuotaAvailable(sessionUserId);
     if (!quotaCheck.ok) {
       sendAccessDeniedOrQuota(res, quotaCheck, '/api/ai/photo-advisor', 'photo', lang);
       return;
@@ -1251,7 +1413,7 @@ app.post('/api/ai/photo-advisor', async (req, res) => {
       modelId: requestedModel,
     });
 
-    const updatedQuota = consumeQuota();
+    const updatedQuota = consumeQuota(sessionUserId);
     logAiOutcome({
       endpoint: '/api/ai/photo-advisor',
       tool: 'photo',
@@ -1306,16 +1468,18 @@ app.post('/api/subscription/submit-payment', (req, res) => {
     return;
   }
 
+  const sessionUserId = getSessionUserId(req);
   const payment = submitPaymentRequest({
     planId,
     method: normalizedMethod,
     senderNumber: String(senderNumber),
     transactionId: String(transactionId),
+    userId: sessionUserId,
   });
 
   res.json({
     payment,
-    state: getFullState(),
+    state: getFullState(sessionUserId),
     message:
       'আপনার পেমেন্ট তথ্য জমা হয়েছে। অ্যাডমিন যাচাই না করা পর্যন্ত পেইড সাবস্ক্রিপশন সক্রিয় হবে না।',
   });
@@ -1351,12 +1515,13 @@ app.post('/api/model', (req, res) => {
     res.status(400).json({ error: 'অকার্যকর বা অসমর্থিত এআই মডেল নির্বাচিত হয়েছে।' });
     return;
   }
-  res.json({ modelId: updated, state: getFullState() });
+  res.json({ modelId: updated, state: getFullState(getSessionUserId(req)) });
 });
 
 app.post('/api/profile', (req, res) => {
-  const user = updateProfile(req.body ?? {});
-  res.json({ user, state: getFullState() });
+  const sessionUserId = getSessionUserId(req);
+  const user = updateProfile(req.body ?? {}, sessionUserId);
+  res.json({ user, state: getFullState(sessionUserId) });
 });
 
 app.delete('/api/history/:id', (req, res) => {
@@ -1379,17 +1544,27 @@ app.get('/api/admin/dashboard', requireAdmin, (_req, res) => {
 
 app.get('/api/admin/users', requireAdmin, (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+  const dateFilter = typeof req.query.date === 'string' ? req.query.date.trim() : '';
+  const statusFilter =
+    req.query.status === 'active' || req.query.status === 'suspended' ? req.query.status : '';
   const data = getAdminDashboardData();
-  const users = q
-    ? data.users.filter(
-        (u) =>
-          u.name.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q) ||
-          u.phone.toLowerCase().includes(q) ||
-          u.id.toLowerCase().includes(q)
-      )
-    : data.users;
-  res.json({ users });
+  let users = data.users;
+  if (q) {
+    users = users.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.phone.toLowerCase().includes(q) ||
+        u.id.toLowerCase().includes(q)
+    );
+  }
+  if (dateFilter && /^\d{4}-\d{2}-\d{2}$/.test(dateFilter)) {
+    users = users.filter((u) => (u.createdAt || '').startsWith(dateFilter));
+  }
+  if (statusFilter) {
+    users = users.filter((u) => u.status === statusFilter);
+  }
+  res.json({ users, totalUsers: data.users.length });
 });
 
 app.post('/api/admin/users', requireAdmin, (req: AuthenticatedAdminRequest, res) => {
@@ -1417,7 +1592,12 @@ app.post('/api/admin/users', requireAdmin, (req: AuthenticatedAdminRequest, res)
 });
 
 app.post('/api/admin/users/:id/status', requireAdmin, (req: AuthenticatedAdminRequest, res) => {
-  const status = req.body?.status === 'suspended' ? 'suspended' : 'active';
+  const rawStatus = req.body?.status;
+  if (rawStatus !== 'active' && rawStatus !== 'suspended') {
+    res.status(400).json({ error: 'অকার্যকর অ্যাকাউন্ট অবস্থা (active বা suspended দিন)।' });
+    return;
+  }
+  const status = rawStatus;
   const updated = adminUpdateUserStatus(req.params.id, status);
   if (!updated) {
     res.status(404).json({ error: 'ব্যবহারকারী পাওয়া যায়নি।' });
@@ -1666,9 +1846,10 @@ app.post('/api/ai/chat', async (req, res) => {
     return;
   }
 
-  const lang = resolveRequestedLanguage(responseLanguage);
+  const sessionUserId = getSessionUserId(req);
+  const lang = resolveRequestedLanguage(responseLanguage, sessionUserId);
   const requestedModel = resolveRequestedModel(modelId);
-  const quotaCheck = checkFeatureAvailable('generalChatEnabled');
+  const quotaCheck = checkFeatureAvailable('generalChatEnabled', sessionUserId);
   if (!quotaCheck.ok) {
     sendAccessDeniedOrQuota(res, quotaCheck, '/api/ai/chat', 'assistant', lang);
     return;
@@ -1702,7 +1883,9 @@ app.post('/api/ai/chat', async (req, res) => {
         (text) => writeSse({ type: 'delta', text })
       );
 
-      const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+      const updatedQuota = result.cached
+        ? getFullState(sessionUserId).quota
+        : consumeQuota(sessionUserId);
       const { conversation, conversations } = appendConversationTurn({
         conversationId: existingConv?.id,
         userText: displayUserText,
@@ -1766,7 +1949,9 @@ app.post('/api/ai/chat', async (req, res) => {
       () => {}
     );
 
-    const updatedQuota = result.cached ? getFullState().quota : consumeQuota();
+    const updatedQuota = result.cached
+      ? getFullState(sessionUserId).quota
+      : consumeQuota(sessionUserId);
     const { conversation, conversations } = appendConversationTurn({
       conversationId: existingConv?.id,
       userText: displayUserText,

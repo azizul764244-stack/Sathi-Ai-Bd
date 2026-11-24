@@ -348,16 +348,16 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
   useEffect(() => {
     if (!testStarted || testSubmitted) return;
     const id = window.setInterval(() => {
-      setTimeLeftSec((prev) => {
-        if (prev <= 1) {
-          setTestSubmitted(true);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeftSec((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(id);
   }, [testStarted, testSubmitted]);
+
+  useEffect(() => {
+    if (testStarted && !testSubmitted && timeLeftSec <= 0) {
+      setTestSubmitted(true);
+    }
+  }, [testStarted, testSubmitted, timeLeftSec]);
 
   const handleSelectTool = (next: StudyToolTab) => {
     setActiveTool(next);

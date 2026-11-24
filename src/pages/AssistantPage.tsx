@@ -650,11 +650,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
       <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-6">
         <div className="max-w-3xl mx-auto w-full space-y-6">
           {messages.length === 0 && freeModeNotices.length === 0 && !optimisticUserMsg && (
-            <div className="min-h-[55vh] flex flex-col items-center justify-center text-center px-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#141418] border border-white/10 flex items-center justify-center mb-4">
-                <Sparkles className="w-6 h-6 text-blue-500" />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+            <div className="min-h-[58vh] flex flex-col items-center justify-center text-center px-4 select-none">
+              <img
+                src="/sathi-logo.png"
+                alt="Sathi AI BD"
+                className="w-12 h-12 rounded-2xl object-cover border border-white/10 mb-4"
+              />
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
                 {t('How can I help?', 'কীভাবে সাহায্য করতে পারি?')}
               </h1>
             </div>
@@ -728,6 +730,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         content={msg.text}
                         language={msg.language || responseLanguage}
                         autoSpeakKey={autoSpeakMsgId === msg.id ? msg.id : undefined}
+                        showTopActions={false}
                       />
                     )}
                   </div>
@@ -838,7 +841,12 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
             <div className="flex justify-start">
               <div className="w-full text-zinc-100">
                 {streamingText ? (
-                  <RichAnswer content={streamingText} isStreaming language={responseLanguage} />
+                  <RichAnswer
+                    content={streamingText}
+                    isStreaming
+                    language={responseLanguage}
+                    showTopActions={false}
+                  />
                 ) : (
                   <div className="flex items-center gap-2.5 text-sm text-zinc-400 py-2">
                     <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
@@ -955,15 +963,15 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           {/* ChatGPT-Style Rounded Input Pill */}
           <form
             onSubmit={handleSubmit}
-            className="relative bg-[#171719] border border-white/15 focus-within:border-white/30 rounded-[28px] px-2 sm:px-2.5 py-2 flex items-end gap-1 sm:gap-1.5 transition-colors"
+            className="relative bg-[#171719] border border-white/15 focus-within:border-white/30 rounded-[28px] px-2 sm:px-2.5 py-1.5 sm:py-2 flex items-end gap-0.5 sm:gap-1.5 transition-colors"
           >
             {/* Left Side: Plus (+), Image Upload, File Upload */}
             <div ref={plusMenuRef} className="relative flex items-center shrink-0 pb-0.5">
               <button
                 type="button"
                 onClick={() => setPlusMenuOpen((v) => !v)}
-                aria-label={t('More tools', 'আরও টুলস')}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label={t('More options', 'আরও অপশন')}
+                className="w-9 h-10 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
               >
                 <Plus className="w-5 h-5" />
               </button>
@@ -973,7 +981,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
                   >
                     <ImagePlus className="w-4 h-4 text-blue-400" />
                     <span>{t('Upload Image', 'ছবি আপলোড')}</span>
@@ -981,7 +989,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
                   >
                     <Paperclip className="w-4 h-4 text-emerald-400" />
                     <span>{t('Upload File (PDF / Doc)', 'ফাইল আপলোড (PDF / টেক্সট)')}</span>
@@ -989,7 +997,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
                   >
                     <Camera className="w-4 h-4 text-amber-400" />
                     <span>{t('Take Photo', 'ক্যামেরা')}</span>
@@ -1003,7 +1011,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                           : imagePreview
                       )
                     }
-                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
                   >
                     <Sliders className="w-4 h-4 text-purple-400" />
                     <span>{t('Free Photo Editor', 'ফ্রি ফটো এডিটর')}</span>
@@ -1019,7 +1027,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                       setPlusMenuOpen(false);
                       textareaRef.current?.focus();
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl hover:bg-white/10 text-xs text-zinc-200 flex items-center gap-2.5 text-left"
                   >
                     <Sparkles className="w-4 h-4 text-sky-400" />
                     <span>{t('Prompt Writer', 'প্রম্পট রাইটার')}</span>
@@ -1033,7 +1041,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 disabled={sending}
                 aria-label={t('Upload image', 'ছবি আপলোড')}
                 title={t('Upload image', 'ছবি আপলোড')}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-50 transition-colors"
+                className="w-9 h-10 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-50 transition-colors"
               >
                 <ImagePlus className="w-4 h-4" />
               </button>
@@ -1044,7 +1052,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 disabled={sending}
                 aria-label={t('Upload file', 'ফাইল আপলোড')}
                 title={t('Upload file', 'ফাইল আপলোড')}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-50 transition-colors"
+                className="w-9 h-10 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 disabled:opacity-50 transition-colors"
               >
                 <Paperclip className="w-4 h-4" />
               </button>
@@ -1063,11 +1071,11 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 }
               }}
               placeholder="Message Sathi AI..."
-              className="flex-1 min-w-0 bg-transparent text-sm sm:text-[15px] text-white placeholder-zinc-500 py-2 px-1.5 focus:outline-none resize-none max-h-40 leading-6"
+              className="flex-1 min-w-0 bg-transparent text-sm sm:text-[15px] text-white placeholder-zinc-500 py-2 px-1 focus:outline-none resize-none max-h-40 leading-6"
             />
 
-            {/* Right Side: Voice Input Microphone + Blue Send Arrow */}
-            <div className="flex items-center gap-1 shrink-0 pb-0.5">
+            {/* Right Side: Voice Input Microphone + Send Arrow */}
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 pb-0.5">
               <VoiceInputButton
                 language={responseLanguage}
                 onTranscript={handleVoiceTranscript}
@@ -1080,7 +1088,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 type="submit"
                 disabled={sending || !isOnline || !hasContentReady}
                 aria-label={t('Send message', 'বার্তা পাঠান')}
-                className="w-9 h-9 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-[#2563EB]/40 disabled:text-white/50 text-white flex items-center justify-center transition-colors"
+                className="w-9 h-10 sm:w-9 sm:h-9 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] disabled:bg-[#2563EB]/40 disabled:text-white/50 text-white flex items-center justify-center transition-colors"
               >
                 {sending ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

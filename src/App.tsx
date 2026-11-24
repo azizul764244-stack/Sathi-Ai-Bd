@@ -6,13 +6,18 @@ import { UiLanguageProvider, useUiLanguage } from './contexts/UiLanguageContext'
 import { AdminPage } from './pages/AdminPage';
 import { AssistantPage } from './pages/AssistantPage';
 import { EducationPage } from './pages/EducationPage';
+import { HealthPage } from './pages/HealthPage';
 import { HistoryView, ProfileView } from './pages/HistoryAndProfilePage';
 import { AllToolsView, HomeView } from './pages/HomeAndToolsPage';
 import { IslamicHafezPage } from './pages/IslamicHafezPage';
+import { JobsPage } from './pages/JobsPage';
 import { MadrasahPage } from './pages/MadrasahPage';
+import { PhotoEditorPage } from './pages/PhotoEditorPage';
 import { QuranPage } from './pages/QuranPage';
+import { SocialPage } from './pages/SocialPage';
 import { StudyToolsPage } from './pages/StudyToolsPage';
 import { SubscriptionPage } from './pages/SubscriptionPage';
+import { VideoStudioPage } from './pages/VideoStudioPage';
 import { normalizeLanguageCode } from './constants/languages';
 import { adminFetch, setStoredAdminToken } from './utils/adminToken';
 import {
@@ -99,6 +104,7 @@ function AppInner({
   const handleBusyChange = useCallback((_busy: boolean) => {}, []);
 
   const [pendingEducationQuestion, setPendingEducationQuestion] = useState<string>('');
+  const [pendingVideoPrompt, setPendingVideoPrompt] = useState<string>('');
 
   useEffect(() => {
     const onLocationChange = () => {
@@ -424,6 +430,69 @@ function AppInner({
 
       {currentPage === 'quran' && <QuranPage />}
 
+      {currentPage === 'jobs' && (
+        <JobsPage
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'health' && (
+        <HealthPage
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'social' && (
+        <SocialPage
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+          onSendPromptToVideoStudio={(prompt) => {
+            setPendingVideoPrompt(prompt);
+            handleNavigate('video');
+          }}
+        />
+      )}
+
+      {currentPage === 'video' && (
+        <VideoStudioPage
+          videoGenEnabled={aiFeatures?.videoGenerationEnabled ?? false}
+          initialPrompt={pendingVideoPrompt}
+          responseLanguage={responseLanguage}
+          onClearInitialPrompt={() => setPendingVideoPrompt('')}
+          integrations={appState.integrations}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
+      {currentPage === 'photo' && (
+        <PhotoEditorPage
+          imageGenEnabled={aiFeatures?.imageGenerationEnabled ?? false}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onQuotaUpdate={handleQuotaUpdate}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
+
       {currentPage === 'subscription' && (
         <SubscriptionPage
           subscription={appState.subscription}
@@ -553,12 +622,7 @@ export default function App() {
 
       setAppState(nextState);
       saveOfflineSnapshot(nextState);
-      if (typeof window !== 'undefined') {
-        const explicitTheme = window.localStorage.getItem('sathi_theme_override');
-        setTheme(explicitTheme === 'light' ? 'light' : 'dark');
-      } else {
-        setTheme('dark');
-      }
+      setTheme('dark');
       if (typeof window !== 'undefined') {
         const savedResp = window.localStorage.getItem('sathi_response_lang');
         const savedUi = window.localStorage.getItem('sathi_ui_lang');

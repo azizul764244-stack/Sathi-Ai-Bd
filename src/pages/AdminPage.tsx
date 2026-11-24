@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bell,
+  Calendar,
   Check,
   CheckCircle2,
   Cpu,
@@ -91,44 +92,80 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }, 3400);
   };
 
-  const fetchDashboard = useCallback(async () => {
-    if (!adminSession.authenticated) return;
-    setLoadingDashboard(true);
-    setDashboardError(null);
-    try {
-      const res = await adminFetch('/api/admin/dashboard');
-      if (res.status === 401 || res.status === 403) {
-        setStoredAdminToken(null);
-        onSessionChange({
-          ...adminSession,
-          authenticated: false,
-          role: 'user',
-          email: null,
-        });
-        setDashboard(null);
-        return;
+  const fetchDashboard = useCallback(
+    async (silent = false) => {
+      if (!adminSession.authenticated) return;
+      if (!silent) {
+        setLoadingDashboard(true);
+        setDashboardError(null);
       }
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'অ্যাডমিন ডেটা লোড করা যায়নি।');
+      try {
+        const res = await adminFetch('/api/admin/dashboard');
+        if (res.status === 401 || res.status === 403) {
+          setStoredAdminToken(null);
+          onSessionChange({
+            ...adminSession,
+            authenticated: false,
+            role: 'user',
+            email: null,
+          });
+          setDashboard(null);
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok) {
+          if (!silent) {
+            throw new Error(data.error || 'অ্যাডমিন ডেটা লোড করা যায়নি।');
+          }
+          return;
+        }
+        setDashboard(data as AdminDashboardData);
+      } catch (err) {
+        if (!silent) {
+          setDashboardError(
+            err instanceof Error ? err.message : 'অ্যাডমিন ড্যাশবোর্ড লোড করতে সমস্যা হয়েছে।'
+          );
+        }
+      } finally {
+        if (!silent) {
+          setLoadingDashboard(false);
+        }
       }
-      setDashboard(data as AdminDashboardData);
-    } catch (err) {
-      setDashboardError(
-        err instanceof Error ? err.message : 'অ্যাডমিন ড্যাশবোর্ড লোড করতে সমস্যা হয়েছে।'
-      );
-    } finally {
-      setLoadingDashboard(false);
-    }
-  }, [adminSession, onSessionChange]);
+    },
+    [adminSession, onSessionChange]
+  );
 
   useEffect(() => {
     if (adminSession.authenticated) {
-      fetchDashboard();
+      void fetchDashboard(false);
     } else {
       setDashboard(null);
     }
   }, [adminSession.authenticated, fetchDashboard]);
+
+  // Real-time live auto-refresh so newly registered users & live stats appear automatically
+  useEffect(() => {
+    if (!adminSession.authenticated) return;
+    const intervalId = window.setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        void fetchDashboard(true);
+      }
+    }, 6000);
+    const onFocus = () => {
+      void fetchDashboard(true);
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [adminSession.authenticated, fetchDashboard]);
+
+  useEffect(() => {
+    if (adminSession.authenticated && (activeTab === 'overview' || activeTab === 'users')) {
+      void fetchDashboard(true);
+    }
+  }, [activeTab, adminSession.authenticated, fetchDashboard]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -379,7 +416,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         <p className="text-sm text-rose-700 dark:text-rose-300 font-medium">{dashboardError}</p>
         <button
           type="button"
-          onClick={fetchDashboard}
+          onClick={() => void fetchDashboard(false)}
           className="min-h-[42px] px-5 rounded-xl bg-blue-700 text-white text-xs font-semibold"
         >
           আবার চেষ্টা করুন
@@ -414,7 +451,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={fetchDashboard}
+            onClick={() => void fetchDashboard(false)}
             disabled={loadingDashboard}
             className="min-h-[40px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
@@ -576,29 +613,55 @@ const OverviewTab: React.FC<{
 
   return (
     <div className="space-y-6">
-      {/* Real Backend KPI Grid */}
+      {/* Real Backend KPI Grid (All 9 Core User & AI Metrics from Real DB) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="মোট নিবন্ধিত ব্যবহারকারী"
           value={overview.totalUsers}
-          sub={`সক্রিয়: ${overview.activeUsers} · স্থগিত: ${overview.suspendedUsers}`}
+          sub="ডাটাবেজে মোট অ্যাকাউন্ট"
         />
         <StatCard
-          label="নতুন ব্যবহারকারী"
-          value={overview.newUsersToday}
-          sub={`আজ নতুন · গত ৭ দিনে: ${overview.newUsersLast7Days} জন`}
+          label="সক্রিয় ব্যবহারকারী"
+          value={overview.activeUsers}
+          sub="বর্তমানে সচল অ্যাকাউন্ট"
           accent="emerald"
+        />
+        <StatCard
+          label="নিষ্ক্রিয় / স্থগিত ব্যবহারকারী"
+          value={overview.suspendedUsers}
+          sub="অ্যাডমিন কর্তৃক স্থগিত"
+          accent={overview.suspendedUsers > 0 ? 'rose' : 'default'}
+        />
+        <StatCard
+          label="নতুন ব্যবহারকারী (আজ)"
+          value={overview.newUsersToday}
+          sub={`সপ্তাহ: ${overview.newUsersLast7Days} · মাস: ${overview.newUsersThisMonth}`}
+          accent="blue"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          label="এই সপ্তাহ / এই মাসে নতুন"
+          value={`${overview.newUsersLast7Days} / ${overview.newUsersThisMonth}`}
+          sub="সাপ্তাহিক / মাসিক নিবন্ধন"
+          accent="emerald"
+        />
+        <StatCard
+          label="মোট AI কথোপকথন ও বার্তা"
+          value={`${overview.totalConversations} / ${overview.totalMessages}`}
+          sub={`কথোপকথন: ${overview.totalConversations} · বার্তা: ${overview.totalMessages}`}
+          accent="blue"
         />
         <StatCard
           label="ফ্রি ও প্রো ব্যবহারকারী"
           value={`${overview.freeUsers} / ${overview.proUsers}`}
           sub="ফ্রি বনাম প্রো"
-          accent="blue"
         />
         <StatCard
           label="দৈনিক ও মাসিক AI অনুরোধ"
           value={`${overview.dailyAiRequests} / ${overview.monthlyAiRequests}`}
-          sub={`মোট ব্যবহার: ${overview.totalAiRequests} · ক্যাশ হিট: ${overview.cacheHitCount}`}
+          sub={`মোট ব্যবহার: ${overview.totalAiRequests} · ক্যাশ: ${overview.cacheHitCount}`}
         />
       </div>
 
@@ -626,6 +689,43 @@ const OverviewTab: React.FC<{
           sub="ব্যবহারকারী/API কোটা সীমা"
         />
       </div>
+
+      {/* Registered Users by Date Breakdown */}
+      <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-blue-700 dark:text-blue-400" />
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              তারিখ অনুযায়ী মোট নিবন্ধিত ব্যবহারকারী
+            </h2>
+          </div>
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            মোট: {overview.totalUsers} জন
+          </span>
+        </div>
+
+        {!overview.usersByDate || overview.usersByDate.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
+            ডাটাবেজে এখনো কোনো নিবন্ধিত ব্যবহারকারী নেই। নতুন ব্যবহারকারী নিবন্ধন করলে তারিখ অনুযায়ী তালিকা এখানে দেখা যাবে।
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            {overview.usersByDate.map((entry) => (
+              <div
+                key={entry.date}
+                className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs"
+              >
+                <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                  {entry.date}
+                </span>
+                <span className="px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold tabular-nums">
+                  {entry.count} জন
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Pending Payment Queue */}
       <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
@@ -754,6 +854,9 @@ const UsersTab: React.FC<{
   onNotify: (msg: string, type?: 'success' | 'error') => void;
 }> = ({ dashboard, onApplyMutation, onNotify }) => {
   const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
+  const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -769,15 +872,27 @@ const UsersTab: React.FC<{
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return dashboard.users;
-    return dashboard.users.filter(
-      (u) =>
+    return dashboard.users.filter((u) => {
+      if (statusFilter !== 'all' && u.status !== statusFilter) {
+        return false;
+      }
+      if (dateFilter && !(u.createdAt || '').startsWith(dateFilter)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         u.name.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.phone.toLowerCase().includes(q) ||
         u.id.toLowerCase().includes(q)
-    );
-  }, [dashboard.users, search]);
+      );
+    });
+  }, [dashboard.users, search, dateFilter, statusFilter]);
+
+  const detailUser = useMemo(
+    () => (detailUserId ? dashboard.users.find((u) => u.id === detailUserId) ?? null : null),
+    [dashboard.users, detailUserId]
+  );
 
   const startEdit = (u: RegisteredUserRecord) => {
     if (editingUserId === u.id) {
@@ -882,29 +997,94 @@ const UsersTab: React.FC<{
     }
   };
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+
   return (
     <div className="space-y-5">
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="নাম, ইমেইল, ফোন বা আইডি দিয়ে ব্যবহারকারী খুঁজুন..."
-            className="w-full min-h-[44px] pl-10 pr-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-          />
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row flex-1 items-stretch sm:items-center gap-2.5">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="নাম, ইমেইল, ফোন বা আইডি দিয়ে ব্যবহারকারী খুঁজুন..."
+                className="w-full min-h-[42px] pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="date"
+                  aria-label="নিবন্ধনের তারিখ অনুযায়ী ফিল্টার"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                  className="min-h-[42px] pl-8 pr-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setDateFilter(dateFilter === todayStr ? '' : todayStr)}
+                className={`min-h-[42px] px-3 rounded-xl text-xs font-semibold border transition-colors ${
+                  dateFilter === todayStr
+                    ? 'bg-blue-700 border-blue-700 text-white'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                আজ
+              </button>
+              <select
+                aria-label="অবস্থা অনুযায়ী ফিল্টার"
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(e.target.value as 'all' | 'active' | 'suspended')
+                }
+                className="min-h-[42px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+              >
+                <option value="all">সকল অবস্থা</option>
+                <option value="active">সক্রিয়</option>
+                <option value="suspended">স্থগিত / নিষ্ক্রিয়</option>
+              </select>
+              {(search || dateFilter || statusFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setDateFilter('');
+                    setStatusFilter('all');
+                  }}
+                  className="min-h-[42px] px-3 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                >
+                  রিসেট
+                </button>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAddForm((s) => !s)}
+            className="min-h-[42px] px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>{showAddForm ? 'ফর্ম বন্ধ করুন' : 'নতুন ব্যবহারকারী যোগ করুন'}</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowAddForm((s) => !s)}
-          className="min-h-[44px] px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>{showAddForm ? 'ফর্ম বন্ধ করুন' : 'নতুন ব্যবহারকারী যোগ করুন'}</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+          <span>
+            মোট নিবন্ধিত ব্যবহারকারী: <strong className="font-mono">{dashboard.users.length} জন</strong>
+            {' '}· প্রদর্শিত: <strong className="font-mono">{filteredUsers.length} জন</strong>
+          </span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            সক্রিয়: {dashboard.overview.activeUsers} · স্থগিত: {dashboard.overview.suspendedUsers}
+          </span>
+        </div>
       </div>
 
       {/* Add User Form */}
@@ -999,12 +1179,17 @@ const UsersTab: React.FC<{
                       <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-[11px] font-semibold">
                         {u.subscription.planNameBn}
                       </span>
+                      {u.authProvider && (
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-mono">
+                          {u.authProvider}
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 font-mono break-all">
                       {u.email} · {u.phone || 'নম্বর নেই'} · ID: {u.id}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      নিবন্ধন: {new Date(u.createdAt).toLocaleDateString('bn-BD')} · সর্বশেষ সক্রিয়:{' '}
+                      নিবন্ধনের তারিখ ও সময়: {new Date(u.createdAt).toLocaleString('bn-BD')} · সর্বশেষ সক্রিয়:{' '}
                       {new Date(u.lastActiveAt).toLocaleString('bn-BD')}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
@@ -1016,6 +1201,15 @@ const UsersTab: React.FC<{
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setDetailUserId(u.id)}
+                      className="min-h-[38px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1.5"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>বিস্তারিত</span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => handleToggleStatus(u)}
@@ -1048,6 +1242,117 @@ const UsersTab: React.FC<{
                     </button>
                   </div>
                 </div>
+
+                {/* User Details Modal */}
+                {detailUser && detailUser.id === u.id && (
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="ব্যবহারকারীর বিস্তারিত তথ্য"
+                    className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+                    onClick={() => setDetailUserId(null)}
+                  >
+                    <div
+                      className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 sm:p-6 space-y-4 shadow-2xl"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                            ব্যবহারকারীর বিস্তারিত তথ্য
+                          </h3>
+                          <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                            ID: {detailUser.id}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setDetailUserId(null)}
+                          className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+                          aria-label="বন্ধ করুন"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">পূর্ণ নাম</p>
+                          <p className="font-bold text-slate-900 dark:text-white mt-0.5">{detailUser.name}</p>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">ইমেইল</p>
+                          <p className="font-mono font-semibold text-slate-900 dark:text-white mt-0.5 break-all">
+                            {detailUser.email}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">মোবাইল ও অবস্থান</p>
+                          <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
+                            {detailUser.phone || 'নম্বর নেই'} · {detailUser.location}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">অ্যাকাউন্ট অবস্থা ও ধরন</p>
+                          <p className="font-semibold text-slate-900 dark:text-white mt-0.5">
+                            {detailUser.status === 'active' ? 'সক্রিয়' : 'স্থগিত'} · {detailUser.role} (
+                            {detailUser.authProvider || 'standard'})
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">নিবন্ধনের তারিখ ও সময়</p>
+                          <p className="font-mono text-slate-900 dark:text-white mt-0.5">
+                            {new Date(detailUser.createdAt).toLocaleString('bn-BD')}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">সর্বশেষ সক্রিয় সময়</p>
+                          <p className="font-mono text-slate-900 dark:text-white mt-0.5">
+                            {new Date(detailUser.lastActiveAt).toLocaleString('bn-BD')}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">সাবস্ক্রিপশন প্ল্যান</p>
+                          <p className="font-bold text-blue-700 dark:text-blue-400 mt-0.5">
+                            {detailUser.subscription.planNameBn}
+                            {detailUser.subscription.expiresAt
+                              ? ` (মেয়াদ: ${new Date(detailUser.subscription.expiresAt).toLocaleDateString('bn-BD')})`
+                              : ''}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                          <p className="text-slate-500 dark:text-slate-400">কোটা ও মোট ব্যবহার</p>
+                          <p className="font-mono text-slate-900 dark:text-white mt-0.5">
+                            আজ: {detailUser.quota.usedToday}/{detailUser.quota.dailyLimit} · মাসিক:{' '}
+                            {detailUser.quota.monthlyUsed}/{detailUser.quota.monthlyLimit} · মোট:{' '}
+                            {detailUser.totalRequests}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleStatus(detailUser)}
+                          className={`min-h-[40px] px-4 rounded-xl text-xs font-semibold text-white ${
+                            detailUser.status === 'active'
+                              ? 'bg-rose-600 hover:bg-rose-700'
+                              : 'bg-emerald-700 hover:bg-emerald-800'
+                          }`}
+                        >
+                          {detailUser.status === 'active' ? 'অ্যাকাউন্ট স্থগিত করুন' : 'অ্যাকাউন্ট সক্রিয় করুন'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDetailUserId(null)}
+                          className="min-h-[40px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                        >
+                          বন্ধ করুন
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {isEditing && (
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">

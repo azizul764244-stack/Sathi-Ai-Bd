@@ -10,6 +10,7 @@ interface RichAnswerProps {
   isStreaming?: boolean;
   language?: ResponseLanguageCode;
   autoSpeakKey?: string;
+  showTopActions?: boolean;
 }
 
 function renderInlineFormatting(text: string): React.ReactNode[] {
@@ -26,7 +27,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[13px] text-blue-700 dark:text-blue-300"
+          className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#18181b] font-mono text-[13px] text-blue-700 dark:text-blue-300"
         >
           {part.slice(1, -1)}
         </code>
@@ -42,6 +43,7 @@ export const RichAnswer: React.FC<RichAnswerProps> = ({
   isStreaming = false,
   language = 'en',
   autoSpeakKey,
+  showTopActions = true,
 }) => {
   const { t } = useUiLanguage();
   const [copied, setCopied] = useState(false);
@@ -60,36 +62,38 @@ export const RichAnswer: React.FC<RichAnswerProps> = ({
 
   return (
     <div className={`relative ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div>
-          {isStreaming && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-400">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>{t('Generating fast response...', 'দ্রুত উত্তর আসছে...')}</span>
-            </span>
-          )}
-        </div>
+      {showTopActions && (
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            {isStreaming && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 dark:text-blue-400">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>{t('Generating fast response...', 'দ্রুত উত্তর আসছে...')}</span>
+              </span>
+            )}
+          </div>
 
-        <div className="flex items-center gap-2">
-          {!isStreaming && content && (
-            <VoiceOutputButton
-              text={content}
-              language={language}
-              autoSpeakKey={autoSpeakKey}
-              compact
-            />
-          )}
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={!content}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 transition-colors disabled:opacity-50"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? t('Copied', 'কপি হয়েছে') : t('Copy', 'কপি')}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {!isStreaming && content && (
+              <VoiceOutputButton
+                text={content}
+                language={language}
+                autoSpeakKey={autoSpeakKey}
+                compact
+              />
+            )}
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={!content}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10 transition-colors disabled:opacity-50"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copied ? t('Copied', 'কপি হয়েছে') : t('Copy', 'কপি')}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div
         dir="auto"
@@ -156,6 +160,29 @@ export const RichAnswer: React.FC<RichAnswerProps> = ({
           return <p key={index}>{renderInlineFormatting(line)}</p>;
         })}
       </div>
+
+      {!showTopActions && (
+        <div className="mt-2.5 flex items-center gap-2">
+          {isStreaming ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />
+              <span>{t('Generating...', 'উত্তর তৈরি হচ্ছে...')}</span>
+            </span>
+          ) : (
+            content && (
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label={copied ? t('Copied', 'কপি হয়েছে') : t('Copy response', 'উত্তর কপি করুন')}
+                className="inline-flex items-center gap-1.5 px-2 py-1 min-h-[32px] rounded-lg text-xs text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? t('Copied', 'কপি হয়েছে') : t('Copy', 'কপি')}</span>
+              </button>
+            )
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -321,10 +321,18 @@ async function signInWithDemoFallback(): Promise<{
     });
     const data = (await res.json()) as {
       ok?: boolean;
+      error?: string;
+      code?: string;
       isNewUser?: boolean;
       authUser?: GoogleAuthUser;
       state?: AppStateResponse;
     };
+    if (res.status === 403) {
+      throw new GoogleAuthSetupError(
+        data.error || 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।',
+        'AUTH_FAILED'
+      );
+    }
     if (res.ok && data.ok && data.authUser) {
       const savedUser = saveStoredGoogleUser(data.authUser);
       return {
@@ -333,7 +341,10 @@ async function signInWithDemoFallback(): Promise<{
         isNewUser: Boolean(data.isNewUser),
       };
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof GoogleAuthSetupError) {
+      throw err;
+    }
     // Fallback cleanly to local session storage if server unreachable
   }
 
@@ -345,6 +356,75 @@ async function signInWithDemoFallback(): Promise<{
     loggedInAt: new Date().toISOString(),
   });
   return { authUser: localDemoUser, isNewUser: false };
+}
+
+export async function registerWithEmail(input: {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+}): Promise<{
+  authUser: GoogleAuthUser;
+  state?: AppStateResponse;
+  isNewUser: boolean;
+}> {
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    credentials: 'same-origin',
+    body: JSON.stringify(input),
+  });
+  const data = (await res.json()) as {
+    ok?: boolean;
+    error?: string;
+    isNewUser?: boolean;
+    authUser?: GoogleAuthUser;
+    state?: AppStateResponse;
+  };
+  if (!res.ok || !data.ok || !data.authUser) {
+    throw new Error(data.error || 'অ্যাকাউন্ট তৈরি করা যায়নি।');
+  }
+  const savedUser = saveStoredGoogleUser(data.authUser);
+  return {
+    authUser: savedUser,
+    state: data.state,
+    isNewUser: Boolean(data.isNewUser),
+  };
+}
+
+export async function loginWithEmail(input: {
+  email: string;
+  password: string;
+}): Promise<{
+  authUser: GoogleAuthUser;
+  state?: AppStateResponse;
+}> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
+    credentials: 'same-origin',
+    body: JSON.stringify(input),
+  });
+  const data = (await res.json()) as {
+    ok?: boolean;
+    error?: string;
+    authUser?: GoogleAuthUser;
+    state?: AppStateResponse;
+  };
+  if (!res.ok || !data.ok || !data.authUser) {
+    throw new Error(data.error || 'লগইন ব্যর্থ হয়েছে।');
+  }
+  const savedUser = saveStoredGoogleUser(data.authUser);
+  return {
+    authUser: savedUser,
+    state: data.state,
+  };
 }
 
 export async function signInWithGoogleOneClick(): Promise<{

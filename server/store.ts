@@ -33,6 +33,11 @@ import {
   registerStoredAdminProvider,
   type StoredAdminAccount,
 } from './adminAuth.js';
+import {
+  hashUserPasswordScrypt,
+  isValidEmailAddress,
+  verifyUserPasswordHash,
+} from './userAuth.js';
 
 export const AVAILABLE_GEMINI_MODELS: GeminiModelOption[] = [
   {
@@ -168,11 +173,20 @@ const createDefaultAppSettings = (): AppSettingsConfig => ({
   },
 });
 
+interface StoredUserRecord extends RegisteredUserRecord {
+  passwordHash?: string;
+}
+
+function sanitizeRegisteredUser(u: StoredUserRecord): RegisteredUserRecord {
+  const { passwordHash: _omitPasswordHash, ...safeUser } = u;
+  return safeUser;
+}
+
 interface PersistedDatabase {
   user: UserProfile;
   subscription: SubscriptionState;
   quota: QuotaState;
-  users?: RegisteredUserRecord[];
+  users?: StoredUserRecord[];
   plans?: SubscriptionPlanConfig[];
   payments: PaymentRequest[];
   history: HistoryItem[];
@@ -653,14 +667,33 @@ function computeRealOverview(db: PersistedDatabase) {
   const freeUsers = Math.max(0, totalUsers - proUsers);
 
   const today = todayIsoDate();
+  const currentMonthPrefix = today.slice(0, 7); // YYYY-MM
   const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const newUsersToday = users.filter((u) => u.createdAt.startsWith(today)).length;
   const newUsersLast7Days = users.filter((u) => {
     const ts = new Date(u.createdAt).getTime();
     return Number.isFinite(ts) && ts >= sevenDaysAgoMs;
   }).length;
+  const newUsersThisMonth = users.filter((u) => u.createdAt.startsWith(currentMonthPrefix)).length;
 
-  const currentMonthPrefix = today.slice(0, 7); // YYYY-MM
+  const conversations = db.conversations ?? [];
+  const totalConversations = conversations.length;
+  const totalMessages = conversations.reduce(
+    (sum, conv) => sum + (Array.isArray(conv.messages) ? conv.messages.length : 0),
+    0
+  );
+
+  const dateCountMap = new Map<string, number>();
+  for (const u of users) {
+    const dateKey = (u.createdAt || '').slice(0, 10);
+    if (dateKey && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+      dateCountMap.set(dateKey, (dateCountMap.get(dateKey) ?? 0) + 1);
+    }
+  }
+  const usersByDate = Array.from(dateCountMap.entries())
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([date, count]) => ({ date, count }));
+
   const logs = db.apiLogs ?? [];
 
   const dailyFromLogs = logs.filter((l) => l.createdAt.startsWith(today)).length;
@@ -691,6 +724,10 @@ function computeRealOverview(db: PersistedDatabase) {
     suspendedUsers,
     newUsersToday,
     newUsersLast7Days,
+    newUsersThisMonth,
+    totalConversations,
+    totalMessages,
+    usersByDate,
     freeUsers,
     proUsers,
     dailyAiRequests,
@@ -706,17 +743,46 @@ function computeRealOverview(db: PersistedDatabase) {
   };
 }
 
-export function getFullState(): AppStateResponse {
+function resolveSessionOrPrimaryRecord(
+  db: PersistedDatabase,
+  sessionUserId?: string
+): StoredUserRecord {
+  if (sessionUserId) {
+    const matched = (db.users ?? []).find((u) => u.id === sessionUserId);
+    if (matched) {
+      return matched;
+    }
+  }
+  return ensurePrimaryUserInList(db);
+}
+
+export function getFullState(sessionUserId?: string): AppStateResponse {
   const db = ensureDbLoaded();
-  const primaryUser = ensurePrimaryUserInList(db);
+  const targetRecord = resolveSessionOrPrimaryRecord(db, sessionUserId);
   const overview = computeRealOverview(db);
-  const userPayments = db.payments.filter((p) => p.userId === db.user.id);
+  const effectiveUserId =
+    sessionUserId && targetRecord.id === sessionUserId ? targetRecord.id : db.user.id;
+  const userProfile: UserProfile =
+    effectiveUserId !== db.user.id
+      ? {
+          ...db.user,
+          id: targetRecord.id,
+          name: targetRecord.name,
+          phone: targetRecord.phone,
+          email: targetRecord.email,
+          location: targetRecord.location,
+        }
+      : db.user;
+  const effectiveSub =
+    effectiveUserId !== db.user.id ? targetRecord.subscription : db.subscription;
+  const effectiveQuota = effectiveUserId !== db.user.id ? targetRecord.quota : db.quota;
+  const userPayments = db.payments.filter((p) => p.userId === effectiveUserId);
 
   return {
-    user: db.user,
-    accountStatus: primaryUser.status,
-    subscription: db.subscription,
-    quota: db.quota,
+    user: userProfile,
+    accountStatus: targetRecord.status,
+    subscription: effectiveSub,
+    quota: effectiveQuota,
     plans: db.plans ?? createDefaultPlans(),
     payments: userPayments,
     history: db.history,
@@ -752,7 +818,7 @@ export function getAdminDashboardData(): AdminDashboardData {
 
   return {
     overview,
-    users: db.users ?? [],
+    users: (db.users ?? []).map(sanitizeRegisteredUser),
     plans: db.plans ?? createDefaultPlans(),
     payments: db.payments,
     apiLogs: db.apiLogs ?? [],
@@ -782,7 +848,7 @@ export function getAdminDashboardData(): AdminDashboardData {
   };
 }
 
-export function checkQuotaAvailable(): {
+export function checkQuotaAvailable(sessionUserId?: string): {
   ok: boolean;
   status?: number;
   errorCode?: 'quota_exhausted' | 'overloaded' | 'auth';
@@ -791,7 +857,9 @@ export function checkQuotaAvailable(): {
 } {
   const db = ensureDbLoaded();
   const settings = getAppSettings();
-  const primary = ensurePrimaryUserInList(db);
+  const targetUser = resolveSessionOrPrimaryRecord(db, sessionUserId);
+  const activeQuota =
+    sessionUserId && targetUser.id === sessionUserId ? targetUser.quota : db.quota;
 
   if (settings.maintenanceMode.enabled) {
     return {
@@ -801,7 +869,7 @@ export function checkQuotaAvailable(): {
       message:
         settings.maintenanceMode.messageBn ||
         'সিস্টেমে রক্ষণাবেক্ষণ চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
-      quota: db.quota,
+      quota: activeQuota,
     };
   }
 
@@ -811,42 +879,45 @@ export function checkQuotaAvailable(): {
       status: 503,
       errorCode: 'overloaded',
       message: 'অ্যাডমিন কর্তৃক এআই সেবা সাময়িকভাবে বন্ধ রাখা হয়েছে।',
-      quota: db.quota,
+      quota: activeQuota,
     };
   }
 
-  if (primary.status === 'suspended') {
+  if (targetUser.status === 'suspended') {
     return {
       ok: false,
       status: 403,
       errorCode: 'auth',
       message: 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
-      quota: db.quota,
+      quota: activeQuota,
     };
   }
 
-  if (db.quota.usedToday >= db.quota.dailyLimit) {
+  if (activeQuota.usedToday >= activeQuota.dailyLimit) {
     return {
       ok: false,
       status: 429,
       errorCode: 'quota_exhausted',
       message: 'আজকের ফ্রি AI ব্যবহারের সীমা শেষ হয়েছে। পরে আবার চেষ্টা করুন।',
-      quota: db.quota,
+      quota: activeQuota,
     };
   }
-  if (db.quota.monthlyUsed >= db.quota.monthlyLimit) {
+  if (activeQuota.monthlyUsed >= activeQuota.monthlyLimit) {
     return {
       ok: false,
       status: 429,
       errorCode: 'quota_exhausted',
       message: 'আজকের ফ্রি AI ব্যবহারের সীমা শেষ হয়েছে। পরে আবার চেষ্টা করুন।',
-      quota: db.quota,
+      quota: activeQuota,
     };
   }
-  return { ok: true, quota: db.quota };
+  return { ok: true, quota: activeQuota };
 }
 
-export function checkFeatureAvailable(feature: keyof AiFeatureFlags): {
+export function checkFeatureAvailable(
+  feature: keyof AiFeatureFlags,
+  sessionUserId?: string
+): {
   ok: boolean;
   status?: number;
   errorCode?: 'quota_exhausted' | 'overloaded' | 'auth';
@@ -854,7 +925,7 @@ export function checkFeatureAvailable(feature: keyof AiFeatureFlags): {
   quota: QuotaState;
 } {
   const settings = getAppSettings();
-  const base = checkQuotaAvailable();
+  const base = checkQuotaAvailable(sessionUserId);
   if (!base.ok) return base;
 
   if (!settings.aiFeatures[feature]) {
@@ -876,25 +947,44 @@ export function checkFeatureAvailable(feature: keyof AiFeatureFlags): {
   return base;
 }
 
-export function consumeQuota(): QuotaState {
+export function consumeQuota(sessionUserId?: string): QuotaState {
   const db = ensureDbLoaded();
+  const nowIso = new Date().toISOString();
+  db.totalRequests += 1;
+
+  if (sessionUserId) {
+    const target = (db.users ?? []).find((u) => u.id === sessionUserId);
+    if (target) {
+      target.quota.usedToday += 1;
+      target.quota.monthlyUsed += 1;
+      target.totalRequests += 1;
+      target.lastActiveAt = nowIso;
+      if (target.id === db.user.id) {
+        db.quota = { ...target.quota };
+      }
+      saveDb(db);
+      return target.quota;
+    }
+  }
+
   db.quota.usedToday += 1;
   db.quota.monthlyUsed += 1;
-  db.totalRequests += 1;
 
   const primary = ensurePrimaryUserInList(db);
   primary.quota = { ...db.quota };
   primary.totalRequests += 1;
-  primary.lastActiveAt = new Date().toISOString();
+  primary.lastActiveAt = nowIso;
 
   saveDb(db);
   return db.quota;
 }
 
-export function checkAndConsumeQuota(): { ok: boolean; message?: string; quota: QuotaState } {
-  const check = checkQuotaAvailable();
+export function checkAndConsumeQuota(
+  sessionUserId?: string
+): { ok: boolean; message?: string; quota: QuotaState } {
+  const check = checkQuotaAvailable(sessionUserId);
   if (!check.ok) return check;
-  return { ok: true, quota: consumeQuota() };
+  return { ok: true, quota: consumeQuota(sessionUserId) };
 }
 
 export function recordApiLog(input: Omit<ApiLogEntry, 'id' | 'createdAt' | 'userId'> & { userId?: string }): void {
@@ -1124,14 +1214,32 @@ export function clearAllConversations(): ChatConversation[] {
   return db.conversations;
 }
 
-export function updateProfile(patch: Partial<UserProfile>): UserProfile {
+export function updateProfile(patch: Partial<UserProfile>, sessionUserId?: string): UserProfile {
   const db = ensureDbLoaded();
+  const cleanName = typeof patch.name === 'string' ? patch.name.trim().slice(0, 80) : '';
+  const cleanPhone = typeof patch.phone === 'string' ? patch.phone.trim().slice(0, 32) : '';
+  const cleanEmail =
+    typeof patch.email === 'string' && isValidEmailAddress(patch.email)
+      ? patch.email.trim().toLowerCase()
+      : '';
+  const cleanLocation = typeof patch.location === 'string' ? patch.location.trim().slice(0, 100) : '';
+
+  if (sessionUserId) {
+    const rec = (db.users ?? []).find((u) => u.id === sessionUserId);
+    if (rec) {
+      if (cleanName) rec.name = cleanName;
+      if (cleanPhone) rec.phone = cleanPhone;
+      if (cleanLocation) rec.location = cleanLocation;
+      rec.lastActiveAt = new Date().toISOString();
+    }
+  }
+
   db.user = {
     ...db.user,
-    name: patch.name?.trim() || db.user.name,
-    phone: patch.phone?.trim() || db.user.phone,
-    email: patch.email?.trim() || db.user.email,
-    location: patch.location?.trim() || db.user.location,
+    name: cleanName || db.user.name,
+    phone: cleanPhone || db.user.phone,
+    email: cleanEmail || db.user.email,
+    location: cleanLocation || db.user.location,
     preferredLanguage: patch.preferredLanguage
       ? normalizeLanguageCode(patch.preferredLanguage)
       : db.user.preferredLanguage,
@@ -1142,12 +1250,180 @@ export function updateProfile(patch: Partial<UserProfile>): UserProfile {
   return db.user;
 }
 
+export function registerLocalUser(input: {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  location?: string;
+}):
+  | { ok: true; user: UserProfile; registeredRecord: RegisteredUserRecord }
+  | { ok: false; code: 'INVALID_INPUT' | 'EMAIL_EXISTS'; message: string } {
+  const db = ensureDbLoaded();
+  const name = input.name.trim().slice(0, 80);
+  const email = input.email.trim().toLowerCase();
+  const password = input.password;
+  const phone = (input.phone || '').trim().slice(0, 32);
+  const location = (input.location || '').trim().slice(0, 100) || 'Bangladesh';
+
+  if (!name || name.length < 2) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'অনুগ্রহ করে আপনার পূর্ণ নাম লিখুন।' };
+  }
+  if (!isValidEmailAddress(email)) {
+    return { ok: false, code: 'INVALID_INPUT', message: 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।' };
+  }
+  if (typeof password !== 'string' || password.length < 6) {
+    return {
+      ok: false,
+      code: 'INVALID_INPUT',
+      message: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+    };
+  }
+
+  if (!Array.isArray(db.users)) {
+    db.users = [];
+  }
+
+  const existing = db.users.find((u) => u.email.trim().toLowerCase() === email);
+  if (existing) {
+    return {
+      ok: false,
+      code: 'EMAIL_EXISTS',
+      message: 'এই ইমেইল দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট নিবন্ধিত আছে। অনুগ্রহ করে লগইন করুন।',
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const freePlan = (db.plans ?? createDefaultPlans()).find((p) => p.id === 'free');
+  const initialSub: SubscriptionState = {
+    planId: 'free',
+    planNameBn: freePlan?.nameBn || 'ফ্রি স্টার্টার প্ল্যান',
+    status: 'active',
+    isPaid: false,
+    priceBdt: 0,
+    activatedAt: null,
+    expiresAt: null,
+  };
+  const initialQuota: QuotaState = {
+    usedToday: 0,
+    dailyLimit: freePlan?.dailyLimit ?? 12,
+    monthlyUsed: 0,
+    monthlyLimit: freePlan?.monthlyLimit ?? 150,
+    lastResetDate: todayIsoDate(),
+  };
+
+  const uid = `usr_${Date.now().toString(36)}_${crypto.randomBytes(4).toString('hex')}`;
+  const passwordHash = hashUserPasswordScrypt(password);
+
+  const newRec: StoredUserRecord = {
+    id: uid,
+    name,
+    phone,
+    email,
+    location,
+    status: 'active',
+    role: 'user',
+    authProvider: 'email',
+    passwordHash,
+    subscription: { ...initialSub },
+    quota: { ...initialQuota },
+    totalRequests: 0,
+    createdAt: nowIso,
+    lastActiveAt: nowIso,
+  };
+
+  db.users.unshift(newRec);
+  db.user = {
+    ...db.user,
+    id: newRec.id,
+    name: newRec.name,
+    phone: newRec.phone,
+    email: newRec.email,
+    avatarUrl: '/sathi-logo.png',
+    location: newRec.location,
+  };
+  db.subscription = { ...initialSub };
+  db.quota = { ...initialQuota };
+
+  saveDb(db);
+  return {
+    ok: true,
+    user: db.user,
+    registeredRecord: sanitizeRegisteredUser(newRec),
+  };
+}
+
+export function loginLocalUser(input: {
+  email: string;
+  password: string;
+}):
+  | { ok: true; user: UserProfile; registeredRecord: RegisteredUserRecord }
+  | { ok: false; code: 'INVALID_CREDENTIALS' | 'ACCOUNT_SUSPENDED'; message: string } {
+  const db = ensureDbLoaded();
+  const email = input.email.trim().toLowerCase();
+  const password = input.password;
+
+  if (!isValidEmailAddress(email) || !password) {
+    return {
+      ok: false,
+      code: 'INVALID_CREDENTIALS',
+      message: 'সঠিক ইমেইল ও পাসওয়ার্ড প্রদান করুন।',
+    };
+  }
+
+  const existing = (db.users ?? []).find((u) => u.email.trim().toLowerCase() === email);
+  if (!existing || !existing.passwordHash) {
+    return {
+      ok: false,
+      code: 'INVALID_CREDENTIALS',
+      message: 'ভুল ইমেইল অথবা পাসওয়ার্ড। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    };
+  }
+
+  if (!verifyUserPasswordHash(password, existing.passwordHash)) {
+    return {
+      ok: false,
+      code: 'INVALID_CREDENTIALS',
+      message: 'ভুল ইমেইল অথবা পাসওয়ার্ড। অনুগ্রহ করে আবার চেষ্টা করুন।',
+    };
+  }
+
+  if (existing.status === 'suspended') {
+    return {
+      ok: false,
+      code: 'ACCOUNT_SUSPENDED',
+      message: 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে। সহায়তার জন্য অ্যাডমিনের সাথে যোগাযোগ করুন।',
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  existing.lastActiveAt = nowIso;
+  db.user = {
+    ...db.user,
+    id: existing.id,
+    name: existing.name,
+    phone: existing.phone,
+    email: existing.email,
+    avatarUrl: db.user.avatarUrl || '/sathi-logo.png',
+    location: existing.location,
+  };
+  db.subscription = { ...existing.subscription };
+  db.quota = { ...existing.quota };
+
+  saveDb(db);
+  return {
+    ok: true,
+    user: db.user,
+    registeredRecord: sanitizeRegisteredUser(existing),
+  };
+}
+
 export function loginOrRegisterGoogleUser(input: {
   googleId: string;
   email: string;
   name: string;
   avatarUrl: string;
-}): { user: UserProfile; isNewUser: boolean } {
+}): { user: UserProfile; isNewUser: boolean; suspended?: boolean } {
   const db = ensureDbLoaded();
   const normalizedEmail = input.email.trim().toLowerCase();
   const nowIso = new Date().toISOString();
@@ -1161,15 +1437,34 @@ export function loginOrRegisterGoogleUser(input: {
     db.users = [];
   }
 
-  let existing = db.users.find(
+  const existing = db.users.find(
     (u) => u.email.trim().toLowerCase() === normalizedEmail || u.id === deterministicUid
   );
   let isNewUser = false;
 
   if (existing) {
+    if (existing.status === 'suspended') {
+      return {
+        user: {
+          ...db.user,
+          id: existing.id,
+          name: existing.name,
+          phone: existing.phone,
+          email: existing.email,
+          avatarUrl: input.avatarUrl || db.user.avatarUrl,
+          location: existing.location,
+        },
+        isNewUser: false,
+        suspended: true,
+      };
+    }
+
     existing.name = input.name.trim() || existing.name;
     existing.email = normalizedEmail;
     existing.lastActiveAt = nowIso;
+    if (!existing.authProvider) {
+      existing.authProvider = 'google';
+    }
     db.user = {
       ...db.user,
       id: existing.id,
@@ -1200,7 +1495,7 @@ export function loginOrRegisterGoogleUser(input: {
       monthlyLimit: freePlan?.monthlyLimit ?? 150,
       lastResetDate: todayIsoDate(),
     };
-    const newRec: RegisteredUserRecord = {
+    const newRec: StoredUserRecord = {
       id: deterministicUid,
       name: input.name.trim() || normalizedEmail.split('@')[0],
       phone: '',
@@ -1208,6 +1503,7 @@ export function loginOrRegisterGoogleUser(input: {
       location: 'Bangladesh',
       status: 'active',
       role: 'user',
+      authProvider: 'google',
       subscription: { ...initialSub },
       quota: { ...initialQuota },
       totalRequests: 0,
@@ -1237,22 +1533,31 @@ export function ensureGoogleUserActive(input: {
   email: string;
   name: string;
   photoURL: string;
-}): void {
+}): { status: UserAccountStatus } {
   const db = ensureDbLoaded();
   const normalizedEmail = input.email.trim().toLowerCase();
-  if (db.user.email.trim().toLowerCase() === normalizedEmail) {
-    if (input.photoURL && db.user.avatarUrl !== input.photoURL) {
-      db.user.avatarUrl = input.photoURL;
-      saveDb(db);
+  const matched = (db.users ?? []).find(
+    (u) => u.id === input.uid || u.email.trim().toLowerCase() === normalizedEmail
+  );
+  if (matched) {
+    matched.lastActiveAt = new Date().toISOString();
+    if (db.user.id === matched.id) {
+      db.subscription = { ...matched.subscription };
+      db.quota = { ...matched.quota };
+      if (input.photoURL && db.user.avatarUrl !== input.photoURL) {
+        db.user.avatarUrl = input.photoURL;
+      }
     }
-    return;
+    saveDb(db);
+    return { status: matched.status };
   }
-  loginOrRegisterGoogleUser({
+  const outcome = loginOrRegisterGoogleUser({
     googleId: input.uid.replace(/^usr_g_/, ''),
     email: normalizedEmail,
     name: input.name,
     avatarUrl: input.photoURL,
   });
+  return { status: outcome.suspended ? 'suspended' : 'active' };
 }
 
 export function submitPaymentRequest(input: {
@@ -1260,8 +1565,15 @@ export function submitPaymentRequest(input: {
   method: PaymentMethod;
   senderNumber: string;
   transactionId: string;
+  userId?: string;
 }): PaymentRequest {
   const db = ensureDbLoaded();
+  const targetRecord = input.userId
+    ? (db.users ?? []).find((u) => u.id === input.userId)
+    : undefined;
+  const payerId = targetRecord?.id ?? db.user.id;
+  const payerName = targetRecord?.name ?? db.user.name;
+
   const planConfig = (db.plans ?? createDefaultPlans()).find((p) => p.id === input.planId);
   const amountBdt = planConfig?.priceBdt ?? (input.planId === '3_months' ? 500 : 200);
   const planLabel =
@@ -1271,8 +1583,8 @@ export function submitPaymentRequest(input: {
   // IMPORTANT: Subscription is NOT activated on submission. Must be verified by Admin first.
   const payment: PaymentRequest = {
     id: `PAY-${Math.floor(1000 + Math.random() * 9000)}`,
-    userId: db.user.id,
-    userName: db.user.name,
+    userId: payerId,
+    userName: payerName,
     planId: input.planId,
     planLabel,
     amountBdt,
@@ -1369,7 +1681,7 @@ export function adminCreateUser(input: {
       ? new Date(Date.now() + planConfig.durationDays * 24 * 60 * 60 * 1000).toISOString()
       : null;
 
-  const newUser: RegisteredUserRecord = {
+  const newUser: StoredUserRecord = {
     id: `usr_${Date.now().toString(36)}`,
     name: input.name.trim(),
     email: input.email.trim().toLowerCase(),
@@ -1377,6 +1689,7 @@ export function adminCreateUser(input: {
     location: input.location?.trim() || 'বাংলাদেশ',
     status: 'active',
     role: 'user',
+    authProvider: 'admin_created',
     subscription: {
       planId: planConfig.id,
       planNameBn: planConfig.nameBn,
@@ -1398,9 +1711,9 @@ export function adminCreateUser(input: {
     lastActiveAt: nowIso,
   };
 
-  db.users = [...(db.users ?? []), newUser];
+  db.users = [newUser, ...(db.users ?? [])];
   saveDb(db);
-  return newUser;
+  return sanitizeRegisteredUser(newUser);
 }
 
 export function adminUpdateUserStatus(
@@ -1412,7 +1725,7 @@ export function adminUpdateUserStatus(
   if (!user) return null;
   user.status = status;
   saveDb(db);
-  return user;
+  return sanitizeRegisteredUser(user);
 }
 
 export function adminUpdateUserPlan(
@@ -1455,7 +1768,7 @@ export function adminUpdateUserPlan(
   }
 
   saveDb(db);
-  return user;
+  return sanitizeRegisteredUser(user);
 }
 
 export function adminUpdateUserQuota(
@@ -1481,7 +1794,7 @@ export function adminUpdateUserQuota(
   }
 
   saveDb(db);
-  return user;
+  return sanitizeRegisteredUser(user);
 }
 
 export function adminUpdatePlanConfig(

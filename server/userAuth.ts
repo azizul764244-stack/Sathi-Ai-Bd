@@ -8,6 +8,63 @@ const USER_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 const EPHEMERAL_USER_SECRET = crypto.randomBytes(32).toString('hex');
+const USER_AUTH_MAX_ATTEMPTS = 10;
+const USER_AUTH_WINDOW_MS = 5 * 60 * 1000;
+const userAuthAttempts = new Map<string, { count: number; resetAt: number }>();
+
+export function hashUserPasswordScrypt(plainPassword: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plainPassword, Buffer.from(salt, 'hex'), 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+export function verifyUserPasswordHash(plainPassword: string, storedHash: string): boolean {
+  const parts = storedHash.trim().split(':');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') {
+    return false;
+  }
+  const salt = Buffer.from(parts[1], 'hex');
+  const expected = Buffer.from(parts[2], 'hex');
+  if (salt.length === 0 || expected.length === 0) return false;
+  const derived = crypto.scryptSync(plainPassword, salt, expected.length);
+  return expected.length === derived.length && crypto.timingSafeEqual(expected, derived);
+}
+
+export function isValidEmailAddress(email: string): boolean {
+  const trimmed = email.trim();
+  return trimmed.length >= 5 && trimmed.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+export function checkUserAuthRateLimit(ip: string): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now();
+  const bucket = userAuthAttempts.get(ip);
+  if (!bucket) return { allowed: true };
+  if (now > bucket.resetAt) {
+    userAuthAttempts.delete(ip);
+    return { allowed: true };
+  }
+  if (bucket.count >= USER_AUTH_MAX_ATTEMPTS) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)),
+    };
+  }
+  return { allowed: true };
+}
+
+export function recordFailedUserAuthAttempt(ip: string): void {
+  const now = Date.now();
+  const bucket = userAuthAttempts.get(ip);
+  if (!bucket || now > bucket.resetAt) {
+    userAuthAttempts.set(ip, { count: 1, resetAt: now + USER_AUTH_WINDOW_MS });
+  } else {
+    bucket.count += 1;
+  }
+}
+
+export function resetUserAuthRateLimit(ip: string): void {
+  userAuthAttempts.delete(ip);
+}
 
 interface UserSessionPayload {
   uid: string;
