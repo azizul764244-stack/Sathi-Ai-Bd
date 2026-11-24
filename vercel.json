@@ -9,7 +9,7 @@
       "destination": "/api/index.ts"
     },
     {
-      "source": "/((?!api/|assets/|src/assets/|robots\\.txt|sitemap\\.xml|favicon\\.ico|manifest\\.webmanifest|sw\\.js|icon\\.svg|pwa-.*\\.png|apple-touch-icon\\.png).*)",
+      "source": "/((?!api/|assets/|src/assets/|robots\\.txt|ads\\.txt|sitemap\\.xml|favicon\\.ico|manifest\\.webmanifest|manifest\\.json|sw\\.js|offline\\.html|about\\.html|contact\\.html|privacy\\.html|icon\\.svg|sathi-logo\\.png|pwa-.*\\.png|apple-touch-icon\\.png).*)",
       "destination": "/index.html"
     }
   ],
@@ -20,6 +20,23 @@
         {
           "key": "Cache-Control",
           "value": "no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
         }
       ]
     }

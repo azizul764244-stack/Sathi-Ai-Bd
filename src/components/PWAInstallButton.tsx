@@ -4,10 +4,16 @@ import { useUiLanguage } from '../contexts/UiLanguageContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
-  variant?: 'compact' | 'card';
+  variant?: 'compact' | 'card' | 'menuitem';
+  onlyWhenPromptAvailable?: boolean;
+  onAction?: () => void;
 }
 
-export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'compact' }) => {
+export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
+  variant = 'compact',
+  onlyWhenPromptAvailable = false,
+  onAction,
+}) => {
   const { t } = useUiLanguage();
   const { isInstalled, hasNativePrompt, platformHint, triggerNativeInstall } = usePWAInstall();
   const [guideOpen, setGuideOpen] = useState(false);
@@ -16,21 +22,27 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
   if (isInstalled) {
     if (variant === 'card') {
       return (
-        <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+        <div className="rounded-2xl bg-emerald-950/40 border border-emerald-500/30 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-emerald-300">
           <Check className="w-4 h-4 shrink-0" />
-          <span>{t('Sathi AI BD is installed as a Chrome App!', 'Sathi AI BD অ্যাপ হিসেবে ইনস্টল করা আছে!')}</span>
+          <span>{t('SATHI AI BD is installed as a standalone app!', 'SATHI AI BD অ্যাপ হিসেবে ইনস্টল করা আছে!')}</span>
         </div>
       );
     }
     return null;
   }
 
+  if (onlyWhenPromptAvailable && !hasNativePrompt && !guideOpen) {
+    return null;
+  }
+
   const handleInstallClick = async () => {
     if (hasNativePrompt) {
       const outcome = await triggerNativeInstall();
-      if (outcome !== 'accepted') {
-        setGuideOpen(true);
+      if (outcome === 'accepted') {
+        onAction?.();
+        return;
       }
+      setGuideOpen(true);
       return;
     }
     setGuideOpen(true);
@@ -51,30 +63,38 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
       {variant === 'compact' ? (
         <button
           type="button"
-          onClick={handleInstallClick}
-          title={t('Install App in Chrome (Free)', 'Chrome থেকে ফ্রি অ্যাপ ইনস্টল করুন')}
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-800 dark:text-blue-200 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+          onClick={() => void handleInstallClick()}
+          title={t('Install SATHI AI BD App', 'SATHI AI BD অ্যাপ ইনস্টল করুন')}
+          aria-label={t('Install App', 'অ্যাপ ইনস্টল')}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-xl border border-white/15 bg-white/10 hover:bg-white/15 text-zinc-100 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
         >
-          <Download className="w-3.5 h-3.5 shrink-0" />
+          <Download className="w-3.5 h-3.5 text-blue-400 shrink-0" />
           <span className="hidden sm:inline">{t('Install App', 'অ্যাপ ইনস্টল')}</span>
         </button>
+      ) : variant === 'menuitem' ? (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => void handleInstallClick()}
+          className="w-full min-h-[42px] px-3 rounded-xl hover:bg-white/10 text-sm text-zinc-100 flex items-center gap-3 text-left transition-colors"
+        >
+          <Download className="w-4 h-4 text-blue-400 shrink-0" />
+          <span>{t('Install App', 'অ্যাপ ইনস্টল করুন')}</span>
+        </button>
       ) : (
-        <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-blue-800/60">
+        <div className="rounded-2xl bg-[#18181d] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600/30 border border-blue-400/30 flex items-center justify-center shrink-0">
-              <Smartphone className="w-5 h-5 text-blue-300" />
+            <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center shrink-0">
+              <Smartphone className="w-5 h-5 text-blue-400" />
             </div>
             <div className="space-y-0.5">
-              <p className="text-sm font-bold text-white">
-                {t(
-                  'Install Sathi AI BD from Chrome — Free, No Play Store Needed',
-                  'Play Store ছাড়াই Chrome থেকে ফ্রি অ্যাপ ইনস্টল করুন'
-                )}
+              <p className="text-xs font-semibold text-white">
+                {t('Install SATHI AI BD App', 'SATHI AI BD অ্যাপ ইনস্টল করুন')}
               </p>
-              <p className="text-xs text-blue-200">
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
                 {t(
-                  'Add to Home Screen in one tap to launch Sathi AI BD fullscreen like a real mobile app.',
-                  'এক ক্লিকে Add to Home Screen করে একদম ফোনের অ্যাপের মতো ব্যবহার করুন — কোনো টাকা লাগবে না।'
+                  'Add to your home screen for fullscreen launch without browser bars.',
+                  'ব্রাউজারের অ্যাড্রেস বার ছাড়াই সরাসরি মোবাইল অ্যাপের মতো ব্যবহার করুন।'
                 )}
               </p>
             </div>
@@ -82,41 +102,44 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
 
           <button
             type="button"
-            onClick={handleInstallClick}
-            className="min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+            onClick={() => void handleInstallClick()}
+            className="min-h-[40px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
           >
-            <Download className="w-4 h-4" />
-            <span>{t('Install / Add to Home Screen', 'ইনস্টল করুন (Chrome App)')}</span>
+            <Download className="w-3.5 h-3.5" />
+            <span>{t('Install App', 'ইনস্টল করুন')}</span>
           </button>
         </div>
       )}
 
       {guideOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={t('Install Sathi AI BD in Chrome', 'Chrome-এ Sathi AI BD ইনস্টল গাইড')}
+          aria-label={t('Install SATHI AI BD App', 'SATHI AI BD অ্যাপ ইনস্টল গাইড')}
         >
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-3xl bg-[#111115] border border-white/15 p-5 sm:p-6 shadow-2xl space-y-4 text-white">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
                   <Download className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    {t('Install Sathi AI BD (Free Chrome App)', 'Sathi AI BD অ্যাপ ইনস্টল করুন (ফ্রি)')}
+                  <h3 className="text-base font-bold text-white">
+                    {t('Install SATHI AI BD', 'SATHI AI BD ইনস্টল করুন')}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {t('No Play Store fee required', 'Play Store ছাড়াই সরাসরি Chrome থেকে')}
+                  <p className="text-xs text-zinc-400">
+                    {t('Free Progressive Web App', 'ফ্রি মোবাইল ও ডেস্কটপ অ্যাপ')}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setGuideOpen(false)}
-                className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                onClick={() => {
+                  setGuideOpen(false);
+                  onAction?.();
+                }}
+                className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10"
                 aria-label={t('Close', 'বন্ধ করুন')}
               >
                 <X className="w-4 h-4" />
@@ -124,65 +147,68 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
             </div>
 
             {hasNativePrompt ? (
-              <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-3">
-                <p className="text-xs text-blue-900 dark:text-blue-100 leading-relaxed">
+              <div className="p-4 rounded-2xl bg-[#18181d] border border-blue-500/30 space-y-3">
+                <p className="text-xs text-zinc-200 leading-relaxed">
                   {t(
-                    'Your browser supports one-tap installation! Click below to install Sathi AI BD directly on your device.',
-                    'আপনার Chrome ব্রাউজারে সরাসরি ১-ট্যাপে ইনস্টল সমর্থন করে। নিচের বাটনে চাপ দিন:'
+                    'Your browser supports one-tap installation. Tap below to install SATHI AI BD.',
+                    'আপনার ব্রাউজারে এক ক্লিকেই ইনস্টল করা যাবে। নিচের বাটনে চাপ দিন:'
                   )}
                 </p>
                 <button
                   type="button"
                   onClick={async () => {
                     const out = await triggerNativeInstall();
-                    if (out === 'accepted') setGuideOpen(false);
+                    if (out === 'accepted') {
+                      setGuideOpen(false);
+                      onAction?.();
+                    }
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2"
+                  className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2"
                 >
                   <Download className="w-4 h-4" />
-                  <span>{t('Install Sathi AI BD Now', 'এখনই ইনস্টল করুন')}</span>
+                  <span>{t('Install SATHI AI BD Now', 'এখনই ইনস্টল করুন')}</span>
                 </button>
               </div>
             ) : platformHint === 'ios-safari' ? (
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 space-y-2.5 text-xs text-slate-700 dark:text-slate-200">
-                <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Share className="w-4 h-4 text-blue-600" />
+              <div className="p-4 rounded-2xl bg-[#18181d] border border-white/10 space-y-2.5 text-xs text-zinc-300">
+                <p className="font-semibold text-white flex items-center gap-1.5">
+                  <Share className="w-4 h-4 text-blue-400" />
                   <span>{t('iPhone / iPad Safari Steps:', 'iPhone / iPad-এ ইনস্টলের নিয়ম:')}</span>
                 </p>
                 <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
                   <li>{t('Tap the Share icon at the bottom of Safari.', 'নিচের Share বাটনে ট্যাপ করুন।')}</li>
                   <li>{t('Scroll down and tap "Add to Home Screen".', 'নিচে গিয়ে "Add to Home Screen" সিলেক্ট করুন।')}</li>
-                  <li>{t('Tap "Add" — Sathi AI BD will appear like a native app.', 'ডানপাশে "Add" চাপলে হোম স্ক্রিনে অ্যাপ চলে আসবে।')}</li>
+                  <li>{t('Tap "Add" — SATHI AI will open fullscreen like a native app.', 'ডানপাশে "Add" চাপলে হোম স্ক্রিনে অ্যাপ চলে আসবে।')}</li>
                 </ol>
               </div>
             ) : (
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 space-y-2.5 text-xs text-slate-700 dark:text-slate-200">
-                <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <MoreVertical className="w-4 h-4 text-blue-600" />
+              <div className="p-4 rounded-2xl bg-[#18181d] border border-white/10 space-y-2.5 text-xs text-zinc-300">
+                <p className="font-semibold text-white flex items-center gap-1.5">
+                  <MoreVertical className="w-4 h-4 text-blue-400" />
                   <span>
                     {t(
-                      'How to Install in Google Chrome:',
-                      'Google Chrome-এ অ্যাপ হিসেবে সেভ করার নিয়ম:'
+                      'How to Install in Chrome:',
+                      'Google Chrome-এ অ্যাপ ইনস্টল করার নিয়ম:'
                     )}
                   </span>
                 </p>
                 <ol className="list-decimal list-inside space-y-1.5 leading-relaxed">
                   <li>
                     {t(
-                      'Open this link directly in a Chrome tab (if viewing inside an embedded preview, open it in a full Chrome tab first).',
-                      'লিংকটি সরাসরি Chrome ব্রাউজারে খুলুন।'
+                      'Open this site directly in a full Chrome tab.',
+                      'সাইটটি সরাসরি Chrome ব্রাউজারের পূর্ণ ট্যাবে খুলুন।'
                     )}
                   </li>
                   <li>
                     {t(
-                      'On Android Chrome: tap the 3-dot menu (⋮) → "Add to Home screen" or "Install app".',
-                      'মোবাইল Chrome-এ উপরে ডানপাশের ⋮ মেনু → "Add to Home screen" / "Install app" চাপুন।'
+                      'On Android Chrome: tap the 3-dot menu (⋮) → "Install app" or "Add to Home screen".',
+                      'মোবাইল Chrome-এ উপরে ডানপাশের ⋮ মেনু → "Install app" / "Add to Home screen" চাপুন।'
                     )}
                   </li>
                   <li>
                     {t(
-                      'On Desktop Chrome: click the Install icon in the right side of the address bar.',
-                      'কম্পিউটার Chrome-এ অ্যাড্রেস বারের ডানদিকে Install আইকনে ক্লিক করুন।'
+                      'On Desktop Chrome: click the Install icon in the address bar.',
+                      'ডেস্কটপ Chrome-এ অ্যাড্রেস বারের ডানদিকে Install আইকনে ক্লিক করুন।'
                     )}
                   </li>
                 </ol>
@@ -193,17 +219,20 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'c
               <button
                 type="button"
                 onClick={handleCopyUrl}
-                className="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[40px] px-3 rounded-xl border border-white/15 text-xs font-medium text-zinc-200 hover:bg-white/10 inline-flex items-center justify-center gap-1.5"
               >
-                {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <ExternalLink className="w-3.5 h-3.5" />}
-                <span>{copiedUrl ? t('Link Copied!', 'লিংক কপি হয়েছে!') : t('Copy Website Link', 'ওয়েবসাইট লিংক কপি করুন')}</span>
+                {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <ExternalLink className="w-3.5 h-3.5" />}
+                <span>{copiedUrl ? t('Link Copied!', 'লিংক কপি হয়েছে!') : t('Copy Website Link', 'লিংক কপি করুন')}</span>
               </button>
               <button
                 type="button"
-                onClick={() => setGuideOpen(false)}
-                className="min-h-[40px] px-4 rounded-xl bg-slate-900 dark:bg-blue-700 text-white text-xs font-semibold"
+                onClick={() => {
+                  setGuideOpen(false);
+                  onAction?.();
+                }}
+                className="min-h-[40px] px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold"
               >
-                {t('Got it', 'বুঝেছি')}
+                {t('Done', 'বুঝেছি')}
               </button>
             </div>
           </div>

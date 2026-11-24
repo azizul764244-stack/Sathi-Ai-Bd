@@ -518,8 +518,10 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
             </button>
           </div>
 
-          {/* Right: New Chat + Three-Dot Menu */}
+          {/* Right: Install App (when prompt ready) + New Chat + Three-Dot Menu */}
           <div className="flex items-center gap-0.5 shrink-0">
+            <PWAInstallButton variant="compact" onlyWhenPromptAvailable />
+
             <button
               type="button"
               onClick={() => void handleCreateNewChat()}
@@ -601,6 +603,8 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
                     <HelpCircle className="w-4 h-4 text-zinc-400 shrink-0" />
                     <span>{t('Help & Support', 'সাহায্য ও সাপোর্ট')}</span>
                   </button>
+
+                  <PWAInstallButton variant="menuitem" onAction={() => setMenuOpen(false)} />
 
                   {isAdminAuthenticated && (
                     <button
@@ -1311,7 +1315,7 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
                     </div>
                   </div>
 
-                  <PWAInstallButton />
+                  <PWAInstallButton variant="card" />
                 </>
               ) : (
                 <div className="space-y-4">
