@@ -14,6 +14,12 @@ import { IslamicHafezPage } from './pages/IslamicHafezPage';
 import { JobsPage } from './pages/JobsPage';
 import { MadrasahPage } from './pages/MadrasahPage';
 import { PhotoEditorPage } from './pages/PhotoEditorPage';
+import {
+  AboutUsPage,
+  ContactUsPage,
+  PrivacyPolicyPage,
+  PublicStandaloneShell,
+} from './pages/PublicInfoPages';
 import { QuranPage } from './pages/QuranPage';
 import { SocialPage } from './pages/SocialPage';
 import { StudyToolsPage } from './pages/StudyToolsPage';
@@ -57,6 +63,26 @@ function isHiddenAdminLocation(): boolean {
   );
 }
 
+function getPageFromLocation(): AppPage {
+  if (isHiddenAdminLocation()) return 'admin';
+  if (typeof window === 'undefined') return 'assistant';
+  const pathname = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (pathname === '/privacy') return 'privacy';
+  if (pathname === '/about') return 'about';
+  if (pathname === '/contact') return 'contact';
+  if (pathname === '/home') return 'home';
+  return 'assistant';
+}
+
+function getPathForPage(page: AppPage): string | null {
+  if (page === 'privacy') return '/privacy';
+  if (page === 'about') return '/about';
+  if (page === 'contact') return '/contact';
+  if (page === 'home') return '/home';
+  if (page === 'assistant') return '/';
+  return null;
+}
+
 interface AppInnerProps {
   authUser: GoogleAuthUser | null;
   onLoginSuccess: (nextUser: GoogleAuthUser, nextState?: AppStateResponse) => void;
@@ -97,9 +123,7 @@ function AppInner({
   setActiveConversationId,
 }: AppInnerProps) {
   const { uiLang, setUiLang, t } = useUiLanguage();
-  const [currentPage, setCurrentPage] = useState<AppPage>(() =>
-    isHiddenAdminLocation() ? 'admin' : 'assistant'
-  );
+  const [currentPage, setCurrentPage] = useState<AppPage>(() => getPageFromLocation());
   const [autoSpeak, setAutoSpeak] = useState(false);
 
   const handleBusyChange = useCallback((_busy: boolean) => {}, []);
@@ -109,9 +133,7 @@ function AppInner({
 
   useEffect(() => {
     const onLocationChange = () => {
-      if (isHiddenAdminLocation()) {
-        setCurrentPage('admin');
-      }
+      setCurrentPage(getPageFromLocation());
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
@@ -163,11 +185,17 @@ function AppInner({
       if (window.location.hash !== '#/sathi-admin') {
         window.location.hash = '#/sathi-admin';
       }
-    } else if (
-      window.location.hash.toLowerCase().startsWith('#/sathi-admin') ||
-      window.location.hash.toLowerCase().startsWith('#sathi-admin')
-    ) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } else {
+      const targetPath = getPathForPage(nextPage) ?? '/';
+      const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (currentPath !== targetPath) {
+        window.history.pushState(null, '', targetPath + window.location.search);
+      } else if (
+        window.location.hash.toLowerCase().startsWith('#/sathi-admin') ||
+        window.location.hash.toLowerCase().startsWith('#sathi-admin')
+      ) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
     }
 
     setCurrentPage(nextPage);
@@ -255,13 +283,23 @@ function AppInner({
     }
   };
 
+  if (!authUser && (currentPage === 'privacy' || currentPage === 'about' || currentPage === 'contact')) {
+    return (
+      <PublicStandaloneShell
+        page={currentPage}
+        onNavigateHome={() => handleNavigate('assistant')}
+        onNavigatePage={(page) => handleNavigate(page)}
+      />
+    );
+  }
+
   if (!authUser && currentPage !== 'admin') {
     return (
       <LoginScreen
+        onNavigatePublic={(page) => handleNavigate(page)}
         onSuccess={(signedInUser, nextState) => {
           onLoginSuccess(signedInUser, nextState);
-          setCurrentPage('assistant');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          handleNavigate('assistant');
         }}
       />
     );
@@ -545,6 +583,18 @@ function AppInner({
           onNavigate={handleNavigate}
           onLogout={onLogout}
         />
+      )}
+
+      {currentPage === 'privacy' && (
+        <PrivacyPolicyPage onNavigatePage={(page) => handleNavigate(page)} />
+      )}
+
+      {currentPage === 'about' && (
+        <AboutUsPage onNavigatePage={(page) => handleNavigate(page)} />
+      )}
+
+      {currentPage === 'contact' && (
+        <ContactUsPage onNavigatePage={(page) => handleNavigate(page)} />
       )}
 
       {currentPage === 'admin' && (

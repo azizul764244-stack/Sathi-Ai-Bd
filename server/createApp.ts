@@ -2643,6 +2643,37 @@ app.post('/api/quran/tts-bn', async (req, res) => {
   await handleBengaliTtsRequest(rawText, req, res);
 });
 
+app.post('/api/contact', (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+
+  if (name.length < 2 || name.length > 120) {
+    res.status(400).json({ error: 'অনুগ্রহ করে সঠিক নাম লিখুন।' });
+    return;
+  }
+  if (!isValidEmailAddress(email)) {
+    res.status(400).json({ error: 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন।' });
+    return;
+  }
+  if (message.length < 5 || message.length > 4000) {
+    res.status(400).json({ error: 'অনুগ্রহ করে আপনার মেসেজ লিখুন।' });
+    return;
+  }
+
+  console.info('[Sathi Contact]', {
+    name,
+    email,
+    messagePreview: message.slice(0, 120),
+    receivedAt: new Date().toISOString(),
+  });
+
+  res.status(200).json({
+    ok: true,
+    message: 'আপনার মেসেজ সফলভাবে পাঠানো হয়েছে। আমরা শীঘ্রই উত্তর দেব।',
+  });
+});
+
   return app;
 }
 

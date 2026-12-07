@@ -1242,32 +1242,47 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
                       {t('Contact Support', 'সাপোর্ট যোগাযোগ')}
                     </p>
                     <a
-                      href="mailto:sathiai.bd@gmail.com"
+                      href="mailto:md3501704@gmail.com"
                       className="inline-flex items-center gap-2 text-xs text-blue-400 hover:text-blue-300"
                     >
                       <Mail className="w-4 h-4" />
-                      <span>sathiai.bd@gmail.com</span>
+                      <span>md3501704@gmail.com</span>
                     </a>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <a
-                      href="/about.html"
+                      href="/about"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setSettingsOpen(false);
+                        onNavigate('about');
+                      }}
                       className="min-h-[42px] px-3 rounded-xl bg-[#18181d] hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 flex items-center justify-center"
                     >
-                      {t('About Us', 'আমাদের সম্পর্কে')}
+                      {t('About Us', 'About Us')}
                     </a>
                     <a
-                      href="/privacy.html"
+                      href="/privacy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setSettingsOpen(false);
+                        onNavigate('privacy');
+                      }}
                       className="min-h-[42px] px-3 rounded-xl bg-[#18181d] hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 flex items-center justify-center"
                     >
-                      {t('Privacy Policy', 'প্রাইভেসি পলিসি')}
+                      {t('Privacy Policy', 'Privacy Policy')}
                     </a>
                     <a
-                      href="/contact.html"
+                      href="/contact"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setSettingsOpen(false);
+                        onNavigate('contact');
+                      }}
                       className="min-h-[42px] px-3 rounded-xl bg-[#18181d] hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 flex items-center justify-center"
                     >
-                      {t('Contact Page', 'যোগাযোগ পাতা')}
+                      {t('Contact Us', 'Contact Us')}
                     </a>
                   </div>
                 </div>

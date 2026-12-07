@@ -8,6 +8,7 @@ import {
   MoonStar,
 } from 'lucide-react';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
+import { HomeInfoAndFooter } from './PublicInfoPages';
 import type {
   AiFeatureFlags,
   AppPage,
@@ -143,6 +144,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
           );
         })}
       </section>
+
+      <HomeInfoAndFooter onNavigatePage={(page) => onNavigate(page)} />
     </div>
   );
 };

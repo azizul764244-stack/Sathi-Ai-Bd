@@ -7,10 +7,12 @@ import {
   registerWithEmail,
   signInWithGoogleOneClick,
 } from '../utils/googleAuth';
+import { HomeInfoAndFooter, type PublicPageType } from '../pages/PublicInfoPages';
 import type { AppStateResponse, GoogleAuthUser } from '../types';
 
 interface LoginScreenProps {
   onSuccess: (authUser: GoogleAuthUser, nextState?: AppStateResponse) => void;
+  onNavigatePublic?: (page: PublicPageType) => void;
 }
 
 const GoogleLogoSvg: React.FC = () => (
@@ -39,7 +41,7 @@ const GoogleLogoSvg: React.FC = () => (
   </svg>
 );
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess, onNavigatePublic }) => {
   const { uiLang, setUiLang, t } = useUiLanguage();
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
@@ -337,9 +339,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
         </div>
       </div>
 
-      <footer className="text-center text-xs text-zinc-500">
-        Sathi AI BD
-      </footer>
+      <div className="max-w-md w-full mx-auto pb-4">
+        <HomeInfoAndFooter
+          onNavigatePage={(page) => {
+            if (onNavigatePublic) {
+              onNavigatePublic(page);
+            } else {
+              window.location.href = `/${page}`;
+            }
+          }}
+        />
+      </div>
     </div>
   );
 };

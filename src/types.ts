@@ -17,6 +17,9 @@ export type AppPage =
   | 'subscription'
   | 'history'
   | 'profile'
+  | 'privacy'
+  | 'about'
+  | 'contact'
   | 'admin';
 
 export type SubscriptionPlanId = 'free' | 'pro' | '1_month' | '3_months';
