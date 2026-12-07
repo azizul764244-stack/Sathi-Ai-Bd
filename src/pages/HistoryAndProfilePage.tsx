@@ -7,10 +7,8 @@ import {
   ExternalLink,
   LogOut,
   MessageSquareText,
-  Moon,
   Pin,
   Save,
-  Sun,
   Trash2,
 } from 'lucide-react';
 import { ImageWithFallback } from '../components/ImageWithFallback';
@@ -56,40 +54,40 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const filtered = history.filter((item) => filterTool === 'all' || item.tool === filterTool);
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl mx-auto space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {t('Activity & Chat Archive', 'কার্যক্রম ও চ্যাট আর্কাইভ')}
-          </p>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            {t('Usage History', 'ব্যবহারের ইতিহাস')}
+          <h1 className="text-xl sm:text-2xl font-bold text-white">
+            {t('History', 'ইতিহাস')}
           </h1>
+          <p className="text-xs text-zinc-400">
+            {t('Saved chats and tool responses', 'সংরক্ষিত চ্যাট এবং টুলের উত্তর')}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl">
+          <div className="inline-flex p-1 bg-[#111115] border border-white/10 rounded-xl">
             <button
               type="button"
               onClick={() => setSectionTab('chats')}
-              className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-medium transition-colors ${
                 sectionTab === 'chats'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-white/15 text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              {t('AI Chats', 'এআই চ্যাট')} ({conversations.length})
+              {t('Chats', 'চ্যাট')} ({conversations.length})
             </button>
             <button
               type="button"
               onClick={() => setSectionTab('tools')}
-              className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-medium transition-colors ${
                 sectionTab === 'tools'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-white/15 text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              {t('Tool History', 'টুল ইতিহাস')} ({history.length})
+              {t('Tools', 'টুলস')} ({history.length})
             </button>
           </div>
 
@@ -97,7 +95,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             <button
               type="button"
               onClick={onClearAll}
-              className="min-h-[40px] px-3.5 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/30 inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-3 rounded-xl border border-rose-500/30 text-rose-400 text-xs font-medium hover:bg-rose-500/10 inline-flex items-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{t('Clear All', 'সব মুছুন')}</span>
@@ -108,35 +106,31 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
       {sectionTab === 'chats' ? (
         conversations.length === 0 ? (
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            {t('No saved chat conversations yet.', 'এখনো কোনো চ্যাট কথোপকথন সংরক্ষিত হয়নি।')}
+          <div className="rounded-xl bg-[#111115] border border-white/10 p-8 text-center text-sm text-zinc-400">
+            {t('No saved chat conversations yet.', 'এখনো কোনো চ্যাট সংরক্ষিত হয়নি।')}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="rounded-xl bg-[#111115] border border-white/10 divide-y divide-white/10 overflow-hidden">
             {conversations.map((conv) => {
               const lastMsg = conv.messages[conv.messages.length - 1];
               return (
                 <div
                   key={conv.id}
-                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <MessageSquareText className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
-                      {conv.pinned && <Pin className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />}
+                    <div className="flex items-center gap-2 text-xs text-zinc-400">
+                      <MessageSquareText className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                      {conv.pinned && <Pin className="w-3 h-3 text-blue-400 shrink-0" />}
                       <span>
                         {conv.messages.length} {t('messages', 'বার্তা')}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{formatDate(conv.updatedAt, true)}</span>
                     </div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {conv.title}
-                    </p>
+                    <p className="text-sm font-semibold text-white truncate">{conv.title}</p>
                     {lastMsg && (
-                      <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
-                        {lastMsg.text}
-                      </p>
+                      <p className="text-xs text-zinc-400 truncate">{lastMsg.text}</p>
                     )}
                   </div>
 
@@ -145,9 +139,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenConversation(conv.id)}
-                        className="min-h-[40px] px-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        className="min-h-[38px] px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                       >
-                        <span>{t('Open Chat', 'চ্যাট খুলুন')}</span>
+                        <span>{t('Open', 'খুলুন')}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -156,7 +150,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         type="button"
                         onClick={() => onDeleteConversation(conv.id)}
                         aria-label={t('Delete conversation', 'কথোপকথন মুছুন')}
-                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        className="w-9 h-9 flex items-center justify-center rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -168,59 +162,44 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           </div>
         )
       ) : (
-        <>
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl overflow-x-auto w-full sm:w-fit">
-            {[
-              { id: 'all', en: 'All', bn: 'সকল' },
-              { id: 'education', en: 'Education', bn: 'শিক্ষা AI' },
-              { id: 'jobs', en: 'Jobs', bn: 'চাকরি' },
-              { id: 'health', en: 'Health', bn: 'স্বাস্থ্য' },
-              { id: 'social', en: 'Social', bn: 'সোশ্যাল' },
-              { id: 'video', en: 'Video', bn: 'ভিডিও' },
-              { id: 'photo', en: 'Photo/Image', bn: 'ছবি' },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFilterTool(f.id)}
-                className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
-                  filterTool === f.id
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {t(f.en, f.bn)}
-              </button>
-            ))}
-          </div>
+        <div className="space-y-3">
+          <select
+            value={filterTool}
+            onChange={(e) => setFilterTool(e.target.value)}
+            aria-label={t('Filter by tool', 'টুল ফিল্টার')}
+            className="min-h-[40px] px-3 rounded-xl bg-[#111115] border border-white/10 text-xs text-white focus:outline-none focus:border-white/25"
+          >
+            <option value="all">{t('All Tools', 'সকল টুল')}</option>
+            <option value="education">{t('Education', 'শিক্ষা ও মাদ্রাসা')}</option>
+            <option value="jobs">{t('Jobs', 'চাকরি')}</option>
+            <option value="health">{t('Health', 'স্বাস্থ্য')}</option>
+            <option value="social">{t('Social', 'সোশ্যাল')}</option>
+            <option value="video">{t('Video', 'ভিডিও')}</option>
+            <option value="photo">{t('Photo/Image', 'ছবি')}</option>
+          </select>
 
           {filtered.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl bg-[#111115] border border-white/10 p-8 text-center text-sm text-zinc-400">
               {t('No saved history found in this category.', 'এই বিভাগে কোনো সংরক্ষিত ইতিহাস পাওয়া যায়নি।')}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="rounded-xl bg-[#111115] border border-white/10 divide-y divide-white/10 overflow-hidden">
               {filtered.map((item) => {
                 const isOpen = expandedId === item.id;
                 return (
-                  <div
-                    key={item.id}
-                    className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden"
-                  >
+                  <div key={item.id}>
                     <div className="p-4 flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setExpandedId(isOpen ? null : item.id)}
-                        className="flex-1 text-left min-w-0 min-h-[44px]"
+                        className="flex-1 text-left min-w-0"
                       >
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mb-0.5">
+                        <div className="text-xs text-zinc-400 mb-0.5">
                           <span>{item.toolLabelBn}</span>
                           <span aria-hidden="true"> · </span>
                           <span className="tabular-nums">{formatDate(item.createdAt, true)}</span>
                         </div>
-                        <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                          {item.title}
-                        </p>
+                        <p className="text-sm font-semibold text-white truncate">{item.title}</p>
                       </button>
 
                       <div className="flex items-center gap-1 shrink-0">
@@ -228,7 +207,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                           type="button"
                           onClick={() => onDeleteItem(item.id)}
                           aria-label={t('Delete item', 'মুছে ফেলুন')}
-                          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                          className="w-9 h-9 flex items-center justify-center rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -236,7 +215,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                           type="button"
                           onClick={() => setExpandedId(isOpen ? null : item.id)}
                           aria-label={t('Toggle details', 'বিস্তারিত দেখুন')}
-                          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          className="w-9 h-9 flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
                         >
                           {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </button>
@@ -244,14 +223,15 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </div>
 
                     {isOpen && (
-                      <div className="px-4 pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-4">
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-600 dark:text-slate-300">
-                          <span className="font-semibold">{t('Prompt:', 'প্রশ্ন:')}</span> {item.prompt}
-                        </div>
+                      <div className="px-4 pb-5 pt-3 border-t border-white/10 space-y-3 bg-black/30">
+                        <p className="text-xs text-zinc-300">
+                          <span className="font-semibold text-zinc-200">{t('Prompt:', 'প্রশ্ন:')}</span>{' '}
+                          {item.prompt}
+                        </p>
                         <RichAnswer content={item.response} language={responseLanguage} />
                         {item.sources && item.sources.length > 0 && (
-                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          <div className="pt-2 border-t border-white/10 space-y-1">
+                            <p className="text-xs font-semibold text-zinc-300">
                               {t('Sources:', 'সূত্র:')}
                             </p>
                             {item.sources.map((s, idx) => (
@@ -260,7 +240,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                                 href={s.uri}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400 hover:underline"
+                                className="flex items-center gap-1.5 text-xs text-blue-400 hover:underline"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                                 <span>{s.title}</span>
@@ -275,7 +255,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               })}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );
@@ -301,7 +281,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   theme,
   responseLanguage,
   onChangeLanguage,
-  onToggleTheme,
   onStateSync,
   onNavigate,
   onLogout,
@@ -347,183 +326,152 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     }
   };
 
+  const displayName = !user.name || user.name === 'Sathi User' ? 'Sathi Bondhu' : user.name;
+  const remainingDaily = Math.max(0, quota.dailyLimit - quota.usedToday);
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl mx-auto space-y-5">
       <div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {t('User Account', 'ব্যবহারকারীর অ্যাকাউন্ট')}
-        </p>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+        <h1 className="text-xl sm:text-2xl font-bold text-white">
           {t('Profile & Settings', 'প্রোফাইল ও সেটিংস')}
         </h1>
+        <p className="text-xs text-zinc-400">
+          {t('Manage your account, language and daily free usage', 'অ্যাকাউন্ট, ভাষা এবং ফ্রি ব্যবহার পরিচালনা')}
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-5">
-          <div className="flex items-center gap-4">
-            <ImageWithFallback
-              src={user.avatarUrl}
-              alt={user.name}
-              className="w-16 h-16 rounded-2xl object-cover shrink-0"
-              fallbackTitle={user.name}
-            />
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white truncate">{user.name}</h2>
-              {user.email && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user.email}</p>
-              )}
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user.location}</p>
-              <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 mt-1">
-                {subscription.isPaid ? subscription.planNameBn : t('Free Plan', subscription.planNameBn)}
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3 text-xs">
-            <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">{t('Daily Quota', 'আজকের কোটা')}</span>
-              <span className="font-mono tabular-nums font-semibold">
-                {Math.max(0, quota.dailyLimit - quota.usedToday)} / {quota.dailyLimit} {t('left', 'বাকি')}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500 dark:text-slate-400">{t('Monthly Quota', 'মাসিক কোটা')}</span>
-              <span className="font-mono tabular-nums font-semibold">
-                {Math.max(0, quota.monthlyLimit - quota.monthlyUsed)} / {quota.monthlyLimit}{' '}
-                {t('left', 'বাকি')}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2 pt-2">
-            <div className="flex items-center justify-between px-4 py-2 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold">
-              <span>{t('App Interface Language', 'অ্যাপের ভাষা')}</span>
-              <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setUiLang('en')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold ${
-                    uiLang === 'en' ? 'bg-blue-700 text-white' : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUiLang('bn')}
-                  className={`px-2.5 py-1 rounded-md text-xs font-bold ${
-                    uiLang === 'bn' ? 'bg-blue-700 text-white' : 'text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  BN
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="w-full min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-between"
-            >
-              <span>{t('Switch App Theme', 'অ্যাপ থিম পরিবর্তন করুন')}</span>
-              <span className="inline-flex items-center gap-1.5 text-blue-700 dark:text-blue-400">
-                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                <span>{theme === 'dark' ? t('Dark', 'ডার্ক') : t('Light', 'লাইট')}</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('subscription')}
-              className="w-full min-h-[44px] px-4 rounded-xl bg-blue-700 text-white text-xs font-semibold flex items-center justify-between"
-            >
-              <span>{t('Manage Subscription', 'সাবস্ক্রিপশন পরিচালনা')}</span>
-              <Crown className="w-4 h-4" />
-            </button>
-
-            {onLogout && (
-              <button
-                type="button"
-                disabled={loggingOut}
-                onClick={async () => {
-                  setLoggingOut(true);
-                  try {
-                    await onLogout();
-                  } finally {
-                    setLoggingOut(false);
-                  }
-                }}
-                className="w-full min-h-[44px] px-4 rounded-xl border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-semibold flex items-center justify-between transition-colors disabled:opacity-60"
-              >
-                <span>{loggingOut ? t('Logging out...', 'লগআউট হচ্ছে...') : t('Logout', 'লগআউট')}</span>
-                <LogOut className="w-4 h-4" />
-              </button>
-            )}
+      {/* Account Summary */}
+      <div className="rounded-xl bg-[#111115] border border-white/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <ImageWithFallback
+            src={user.avatarUrl}
+            alt={displayName}
+            className="w-12 h-12 rounded-full object-cover shrink-0 border border-white/10"
+            fallbackTitle={displayName}
+          />
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-white truncate">{displayName}</h2>
+            {user.email && <p className="text-xs text-zinc-400 truncate">{user.email}</p>}
+            <p className="text-xs text-zinc-400 mt-0.5">
+              {subscription.isPaid ? subscription.planNameBn : 'Free'} • {remainingDaily}/{quota.dailyLimit} left
+            </p>
           </div>
         </div>
 
-        <form
-          onSubmit={handleSave}
-          className="lg:col-span-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4"
-        >
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            {t('Personal Info & AI Language', 'ব্যক্তিগত তথ্য ও ভাষা')}
-          </h2>
-
-          <LanguageSelector value={responseLanguage} onChange={onChangeLanguage} />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">{t('Full Name', 'পূর্ণ নাম')}</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">{t('Mobile Number', 'মোবাইল নম্বর')}</label>
-              <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">{t('Email', 'ইমেইল')}</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1.5">{t('Location', 'অবস্থান')}</label>
-              <input
-                type="text"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
-              />
-            </div>
-          </div>
-
-          {savedMsg && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">{savedMsg}</p>}
-
-          <div className="flex justify-end">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigate('subscription')}
+            className="min-h-[38px] px-3 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white inline-flex items-center gap-1.5"
+          >
+            <Crown className="w-3.5 h-3.5 text-amber-400" />
+            <span>{t('Plan', 'প্ল্যান')}</span>
+          </button>
+          {onLogout && (
             <button
-              type="submit"
-              className="min-h-[44px] px-6 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              type="button"
+              disabled={loggingOut}
+              onClick={async () => {
+                setLoggingOut(true);
+                try {
+                  await onLogout();
+                } finally {
+                  setLoggingOut(false);
+                }
+              }}
+              className="min-h-[38px] px-3 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-60"
             >
-              <Save className="w-4 h-4" />
-              <span>{t('Save Changes', 'সংরক্ষণ করুন')}</span>
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{loggingOut ? t('Logging out...', 'লগআউট হচ্ছে...') : t('Log out', 'লগআউট')}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Language & Profile Form */}
+      <form
+        onSubmit={handleSave}
+        className="rounded-xl bg-[#111115] border border-white/10 p-4 sm:p-5 space-y-4"
+      >
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+          <span className="text-xs font-medium text-zinc-300">
+            {t('App Interface Language', 'অ্যাপের ভাষা')}
+          </span>
+          <div className="inline-flex rounded-lg bg-black p-0.5 border border-white/10">
+            <button
+              type="button"
+              onClick={() => setUiLang('en')}
+              className={`px-3 py-1 rounded-md text-xs font-semibold ${
+                uiLang === 'en' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setUiLang('bn')}
+              className={`px-3 py-1 rounded-md text-xs font-semibold ${
+                uiLang === 'bn' ? 'bg-blue-600 text-white' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              BN
             </button>
           </div>
-        </form>
-      </div>
+        </div>
+
+        <LanguageSelector value={responseLanguage} onChange={onChangeLanguage} />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1.5">{t('Full Name', 'পূর্ণ নাম')}</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white focus:outline-none focus:border-white/30"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1.5">{t('Mobile Number', 'মোবাইল নম্বর')}</label>
+            <input
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white focus:outline-none focus:border-white/30"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1.5">{t('Email', 'ইমেইল')}</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white focus:outline-none focus:border-white/30"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1.5">{t('Location', 'অবস্থান')}</label>
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white focus:outline-none focus:border-white/30"
+            />
+          </div>
+        </div>
+
+        {savedMsg && <p className="text-xs font-medium text-emerald-400">{savedMsg}</p>}
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            className="min-h-[42px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors"
+          >
+            <Save className="w-4 h-4" />
+            <span>{t('Save Changes', 'সংরক্ষণ করুন')}</span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

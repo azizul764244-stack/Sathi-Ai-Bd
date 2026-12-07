@@ -22,23 +22,19 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     <div
       className={`flex flex-wrap items-center justify-between gap-2.5 ${
         compact
-          ? 'py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
-          : 'p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'
+          ? 'py-2 px-3 rounded-xl bg-[#18181d] border border-white/10'
+          : 'p-3.5 rounded-2xl bg-[#18181d] border border-white/10'
       }`}
     >
       <div className="flex items-center gap-2 min-w-0">
-        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0">
-          <Languages className="w-4 h-4" />
-        </div>
+        <Languages className="w-4 h-4 text-blue-400 shrink-0" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+          <p className="text-xs font-semibold text-white truncate">
             {t('AI Response Language', 'এআই উত্তরের ভাষা')}
           </p>
           {!compact && (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {t('Current:', 'বর্তমান:')} {current.nativeName} (
-              {uiLang === 'bn' ? current.bengaliName : current.englishName}) ·{' '}
-              {t('Changeable anytime', 'যেকোনো সময় পরিবর্তনযোগ্য')}
+            <p className="text-[11px] text-zinc-400 truncate">
+              {current.nativeName} ({uiLang === 'bn' ? current.bengaliName : current.englishName})
             </p>
           )}
         </div>
@@ -48,7 +44,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         aria-label={t('Select AI response language', 'উত্তরের ভাষা নির্বাচন করুন')}
         value={value}
         onChange={(e) => onChange(e.target.value as ResponseLanguageCode)}
-        className="min-h-[40px] max-w-full px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+        className="min-h-[38px] max-w-full px-3 rounded-xl bg-black border border-white/15 text-xs font-medium text-white focus:outline-none focus:border-white/30"
       >
         {SUPPORTED_LANGUAGES.map((lang) => (
           <option key={lang.code} value={lang.code}>

@@ -4,14 +4,11 @@ import {
   Calculator,
   Camera,
   CheckCircle2,
-  ClipboardCheck,
   Clock,
   Download,
-  FileText,
   ImagePlus,
   Lightbulb,
   Loader2,
-  Mic,
   Play,
   RotateCcw,
   Send,
@@ -484,59 +481,39 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
 
   const toolItems: {
     id: StudyToolTab;
-    num: string;
     label: string;
-    icon: React.FC<{ className?: string }>;
   }[] = [
-    { id: 'photo_math', num: '১', label: 'ছবি তুলে অংক সমাধান', icon: Calculator },
-    { id: 'suggestions', num: '২', label: 'SSC / HSC সাজেশন', icon: Lightbulb },
-    { id: 'model_test', num: '৩', label: 'মডেল টেস্ট (১০ MCQ)', icon: ClipboardCheck },
-    { id: 'note_maker', num: '৪', label: 'নোট মেকার + PDF', icon: FileText },
-    { id: 'voice_question', num: '৫', label: 'ভয়েস প্রশ্ন (মাইক)', icon: Mic },
-    { id: 'simple_bangla', num: '৬', label: 'সহজ বাংলায় বোঝানো', icon: BookOpenCheck },
+    { id: 'photo_math', label: 'ছবিতে অংক' },
+    { id: 'model_test', label: 'মডেল টেস্ট' },
+    { id: 'suggestions', label: 'সাজেশন' },
+    { id: 'note_maker', label: 'নোট + PDF' },
+    { id: 'voice_question', label: 'ভয়েস প্রশ্ন' },
+    { id: 'simple_bangla', label: 'সহজ বাংলা' },
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="rounded-3xl bg-gradient-to-br from-violet-800 via-blue-900 to-slate-900 text-white p-5 sm:p-6 space-y-2">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold text-violet-200">
-          <Sparkles className="w-4 h-4" />
-          <span>সম্পূর্ণ আলাদা স্টাডি টুলস</span>
-        </div>
-        <h1 className="text-xl sm:text-2xl font-bold">পড়াশোনা টুলস (৬টি স্মার্ট টুলস)</h1>
-        <p className="text-xs sm:text-sm text-blue-100 leading-relaxed max-w-2xl">
-          ছবি তুলে অংক সমাধান, SSC/HSC সাজেশন, টাইমারসহ ১০টি MCQ মডেল টেস্ট, নোট মেকার + PDF ডাউনলোড, ভয়েস প্রশ্ন ও সহজ বাংলায় বোঝানো।
-        </p>
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div>
+        <h1 className="text-xl font-bold text-white">পড়াশোনা টুলস</h1>
+        <p className="text-xs text-zinc-400 mt-0.5">ছবিতে অংক, মডেল টেস্ট, সাজেশন ও নোট</p>
       </div>
 
-      {/* 6 Tool Selector Buttons */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+      {/* Clean Compact Tool Tabs */}
+      <div className="flex flex-wrap gap-1.5 border-b border-white/10 pb-3">
         {toolItems.map((item) => {
-          const Icon = item.icon;
           const active = activeTool === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => handleSelectTool(item.id)}
-              className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 min-h-[88px] ${
+              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-blue-700 text-white border-blue-700 shadow-md'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-blue-500'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-[#111115] border border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-blue-700 dark:text-blue-400'}`} />
-                <span
-                  className={`text-[11px] font-bold ${
-                    active ? 'text-blue-100' : 'text-slate-400'
-                  }`}
-                >
-                  {item.num}
-                </span>
-              </div>
-              <span className="text-xs font-bold leading-snug">{item.label}</span>
+              {item.label}
             </button>
           );
         })}
@@ -544,20 +521,13 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
 
       {/* TOOL 1: Photo Math Solver */}
       {activeTool === 'photo_math' && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              ১. ছবি তুলে অংক সমাধান
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              খাতা বা বইয়ের অংকের ছবি তুলে দিন অথবা অংকটি লিখে দিন — ধাপে ধাপে সহজ বাংলায় সমাধান পাবেন।
-            </p>
-          </div>
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-4 sm:p-5 space-y-4">
+          <h2 className="text-base font-semibold text-white">ছবি তুলে অংক সমাধান</h2>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 min-h-[46px] rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">
               <Camera className="w-4 h-4" />
-              <span>ক্যামেরা দিয়ে ছবি তুলুন</span>
+              <span>ক্যামেরা</span>
               <input
                 type="file"
                 accept="image/*"
@@ -567,9 +537,9 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
               />
             </label>
 
-            <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 min-h-[46px] rounded-xl border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-              <ImagePlus className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-              <span>গ্যালারি থেকে অংকের ছবি</span>
+            <label className="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl border border-white/15 bg-black hover:bg-white/5 text-xs font-semibold text-zinc-200">
+              <ImagePlus className="w-4 h-4 text-blue-400" />
+              <span>গ্যালারি থেকে ছবি</span>
               <input type="file" accept="image/*" onChange={handleMathFile} className="hidden" />
             </label>
 
@@ -578,7 +548,7 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                 <img
                   src={mathPreview}
                   alt="অংকের ছবি"
-                  className="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                  className="w-10 h-10 rounded-lg object-cover border border-white/15"
                 />
                 <button
                   type="button"
@@ -588,7 +558,7 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                     setMathMime(undefined);
                   }}
                   aria-label="ছবি সরান"
-                  className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -600,8 +570,8 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
             rows={3}
             value={mathPrompt}
             onChange={(e) => setMathPrompt(e.target.value)}
-            placeholder="প্রয়োজনে অংকটি বা কোন লাইন বুঝতে পারছেন না লিখুন (ঐচ্ছিক যদি ছবি দিয়ে থাকেন)..."
-            className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+            placeholder="প্রয়োজনে অংকটি লিখুন (অথবা শুধু ছবি দিন)..."
+            className="w-full p-3.5 rounded-xl bg-black border border-white/15 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500"
           />
 
           <div className="flex justify-end">
@@ -619,10 +589,10 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                   imageMimeType: mathMime,
                 })
               }
-              className="min-h-[44px] px-6 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2"
+              className="min-h-[42px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
-              <span>{loading ? 'সমাধান হচ্ছে...' : 'অংক সমাধান করুন'}</span>
+              <span>{loading ? 'সমাধান হচ্ছে...' : 'সমাধান করুন'}</span>
             </button>
           </div>
         </div>
@@ -630,54 +600,47 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
 
       {/* TOOL 2: SSC / HSC Suggestions */}
       {activeTool === 'suggestions' && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              ২. SSC / HSC সাজেশন
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              পরীক্ষার শ্রেণি ও বিষয় নির্বাচন করে কমন উপযোগী বোর্ড সাজেশন পান।
-            </p>
-          </div>
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-4 sm:p-5 space-y-4">
+          <h2 className="text-base font-semibold text-white">SSC / HSC সাজেশন</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold mb-1">পরীক্ষা নির্বাচন</label>
+              <label className="block text-xs text-zinc-400 mb-1">পরীক্ষা</label>
               <select
                 value={sugLevel}
                 onChange={(e) => setSugLevel(e.target.value as 'SSC' | 'HSC')}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white"
               >
-                <option value="SSC">SSC (নবম–দশম)</option>
-                <option value="HSC">HSC (একাদশ–দ্বাদশ)</option>
+                <option value="SSC">SSC</option>
+                <option value="HSC">HSC</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">বিষয়</label>
+              <label className="block text-xs text-zinc-400 mb-1">বিষয়</label>
               <select
                 value={sugSubject}
                 onChange={(e) => setSugSubject(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white"
               >
-                <option value="গণিত (সাধারণ ও উচ্চতর)">গণিত (সাধারণ ও উচ্চতর)</option>
+                <option value="গণিত (সাধারণ ও উচ্চতর)">গণিত</option>
                 <option value="পদার্থবিজ্ঞান">পদার্থবিজ্ঞান</option>
                 <option value="রসায়ন">রসায়ন</option>
                 <option value="জীববিজ্ঞান">জীববিজ্ঞান</option>
-                <option value="ইংরেজি ১ম ও ২য় পত্র">ইংরেজি ১ম ও ২য় পত্র</option>
-                <option value="বাংলা ১ম ও ২য় পত্র">বাংলা ১ম ও ২য় পত্র</option>
-                <option value="তথ্য ও যোগাযোগ প্রযুক্তি (ICT)">তথ্য ও যোগাযোগ প্রযুক্তি (ICT)</option>
+                <option value="ইংরেজি ১ম ও ২য় পত্র">ইংরেজি</option>
+                <option value="বাংলা ১ম ও ২য় পত্র">বাংলা</option>
+                <option value="তথ্য ও যোগাযোগ প্রযুক্তি (ICT)">ICT</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">নির্দিষ্ট অধ্যায় (ঐচ্ছিক)</label>
+              <label className="block text-xs text-zinc-400 mb-1">অধ্যায় (ঐচ্ছিক)</label>
               <input
                 type="text"
                 value={sugChapter}
                 onChange={(e) => setSugChapter(e.target.value)}
-                placeholder="যেমন: ত্রিকোণমিতি / জৈব রসায়ন"
-                className="w-full min-h-[44px] px-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                placeholder="যেমন: ত্রিকোণমিতি"
+                className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white placeholder-zinc-500"
               />
             </div>
           </div>
@@ -691,74 +654,51 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                 level: sugLevel,
                 question: `${sugLevel} বোর্ড পরীক্ষার "${sugSubject}"${
                   sugChapter.trim() ? ` (${sugChapter.trim()} অধ্যায়)` : ''
-                } বিষয়ের জন্য ১০০% গুরুত্বপূর্ণ অধ্যায়, সৃজনশীল টপিক এবং বাছাই করা সংক্ষিপ্ত সাজেশন সহজ বাংলায় তৈরি করে দাও।`,
+                } বিষয়ের জন্য গুরুত্বপূর্ণ অধ্যায়, সৃজনশীল টপিক এবং সংক্ষিপ্ত সাজেশন সহজ বাংলায় তৈরি করে দাও।`,
               })
             }
-            className="min-h-[44px] px-6 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2"
+            className="min-h-[42px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4" />}
-            <span>{loading ? 'সাজেশন তৈরি হচ্ছে...' : `${sugLevel} সাজেশন দেখুন`}</span>
+            <span>{loading ? 'তৈরি হচ্ছে...' : `${sugLevel} সাজেশন দেখুন`}</span>
           </button>
         </div>
       )}
 
       {/* TOOL 3: Model Test (10 MCQ + Timer + Marks) */}
       {activeTool === 'model_test' && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-5">
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                ৩. মডেল টেস্ট — ১০টি MCQ + টাইমার + মার্কস
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                ১০ মিনিটের লাইভ টাইমার দিয়ে পরীক্ষা দিন এবং সাথে সাথে মোট নম্বর (Marks) ও ব্যাখ্যা দেখুন।
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800">
-              <Clock className={`w-4 h-4 ${timeLeftSec <= 60 && testStarted && !testSubmitted ? 'text-rose-600 animate-pulse' : 'text-blue-700 dark:text-blue-400'}`} />
-              <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-semibold text-white">মডেল টেস্ট (১০ MCQ)</h2>
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black border border-white/15">
+              <Clock className={`w-4 h-4 ${timeLeftSec <= 60 && testStarted && !testSubmitted ? 'text-rose-400 animate-pulse' : 'text-blue-400'}`} />
+              <span className="font-mono text-sm font-semibold text-white">
                 {formatTimerBn(timeLeftSec)}
               </span>
             </div>
           </div>
 
-          {/* Test Selector Buttons */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {MODEL_TEST_SETS.map((set) => {
-              const active = set.id === testSetId;
-              return (
-                <button
-                  key={set.id}
-                  type="button"
-                  onClick={() => handleSwitchTestSet(set.id)}
-                  className={`p-3 rounded-xl border text-left transition-colors ${
-                    active
-                      ? 'bg-blue-700 text-white border-blue-700'
-                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-blue-500'
-                  }`}
-                >
-                  <p className="text-xs font-bold">{set.titleBn}</p>
-                  <p className={`text-[11px] mt-0.5 ${active ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}`}>
-                    {set.subtitleBn}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
+          <select
+            value={testSetId}
+            onChange={(e) => handleSwitchTestSet(e.target.value as 'ssc' | 'hsc' | 'ict_general')}
+            className="w-full min-h-[42px] px-3 rounded-xl bg-black border border-white/15 text-sm text-white"
+          >
+            {MODEL_TEST_SETS.map((set) => (
+              <option key={set.id} value={set.id}>
+                {set.titleBn}
+              </option>
+            ))}
+          </select>
 
           {!testStarted ? (
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-3">
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
-                {activeTestSet.titleBn}
-              </p>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                মোট প্রশ্ন: ১০টি MCQ · মোট নম্বর: ১০ · সময়: ১০:০০ মিনিট
+            <div className="py-4 text-center space-y-3">
+              <p className="text-xs text-zinc-400">
+                মোট প্রশ্ন: ১০টি MCQ · সময়: ১০:০০ মিনিট
               </p>
               <button
                 type="button"
                 onClick={handleStartTest}
-                className="min-h-[46px] px-6 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm"
+                className="min-h-[42px] px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-2"
               >
                 <Play className="w-4 h-4" />
                 <span>মডেল টেস্ট শুরু করুন</span>
@@ -767,60 +707,50 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
           ) : (
             <div className="space-y-4">
               {testSubmitted && (
-                <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex flex-wrap items-center justify-between gap-4 shadow-md">
+                <div className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-                      <Trophy className="w-6 h-6 text-amber-300" />
-                    </div>
+                    <Trophy className="w-5 h-5 text-amber-400 shrink-0" />
                     <div>
-                      <p className="text-xs text-emerald-100 font-semibold">মডেল টেস্টের ফলাফল (Marks)</p>
-                      <h3 className="text-xl font-bold">
-                        আপনার নম্বর: {score} / {activeTestSet.questions.length} ({Math.round((score / activeTestSet.questions.length) * 100)}%)
-                      </h3>
-                      <p className="text-xs text-emerald-100">
-                        বাকি সময় ছিল: {formatTimerBn(timeLeftSec)} · সঠিক: {score}টি, ভুল/বাদ: {activeTestSet.questions.length - score}টি
+                      <p className="text-sm font-bold text-white">
+                        নম্বর: {score} / {activeTestSet.questions.length} ({Math.round((score / activeTestSet.questions.length) * 100)}%)
+                      </p>
+                      <p className="text-xs text-zinc-400">
+                        সঠিক: {score}টি · ভুল/বাদ: {activeTestSet.questions.length - score}টি
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={handleStartTest}
-                    className="min-h-[42px] px-4 rounded-xl bg-white text-emerald-800 text-xs font-bold inline-flex items-center gap-1.5"
+                    className="min-h-[38px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
                   >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>আবার পরীক্ষা দিন</span>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>আবার দিন</span>
                   </button>
                 </div>
               )}
 
-              <div className="space-y-3">
+              <div className="divide-y divide-white/10 border border-white/10 rounded-xl overflow-hidden">
                 {activeTestSet.questions.map((q, qIdx) => {
                   const chosen = mcqAnswers[qIdx];
                   return (
-                    <div
-                      key={qIdx}
-                      className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3"
-                    >
-                      <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    <div key={qIdx} className="p-4 bg-black/50 space-y-3">
+                      <p className="text-xs sm:text-sm font-semibold text-white">
                         প্রশ্ন {qIdx + 1}: {q.question}
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {q.options.map((opt, oIdx) => {
                           const selected = chosen === oIdx;
                           const isCorrect = q.correctIndex === oIdx;
-                          let cls =
-                            'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200';
+                          let cls = 'bg-[#111115] border-white/10 text-zinc-200 hover:border-white/25';
                           if (testSubmitted) {
                             if (isCorrect) {
-                              cls =
-                                'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-bold';
+                              cls = 'bg-emerald-950/60 border-emerald-500 text-emerald-200 font-semibold';
                             } else if (selected) {
-                              cls =
-                                'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-900 dark:text-rose-200';
+                              cls = 'bg-rose-950/60 border-rose-500 text-rose-200';
                             }
                           } else if (selected) {
-                            cls =
-                              'bg-blue-700 border-blue-700 text-white font-semibold';
+                            cls = 'bg-blue-600 border-blue-500 text-white font-semibold';
                           }
 
                           return (
@@ -828,25 +758,23 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                               key={oIdx}
                               type="button"
                               disabled={testSubmitted}
-                              onClick={() =>
-                                setMcqAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))
-                              }
-                              className={`min-h-[42px] px-3 py-2 rounded-xl border text-left text-xs transition-colors flex items-center justify-between gap-2 ${cls}`}
+                              onClick={() => setMcqAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))}
+                              className={`min-h-[40px] px-3 py-2 rounded-xl border text-left text-xs transition-colors flex items-center justify-between gap-2 ${cls}`}
                             >
                               <span>{opt}</span>
                               {testSubmitted && isCorrect && (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                               )}
                               {testSubmitted && selected && !isCorrect && (
-                                <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                                <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
                               )}
                             </button>
                           );
                         })}
                       </div>
                       {testSubmitted && (
-                        <p className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700">
-                          <span className="font-bold text-blue-700 dark:text-blue-400">ব্যাখ্যা: </span>
+                        <p className="text-xs text-zinc-300">
+                          <span className="font-semibold text-blue-400">ব্যাখ্যা: </span>
                           {q.explanation}
                         </p>
                       )}
@@ -856,17 +784,17 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
               </div>
 
               {!testSubmitted && (
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    উত্তর দিয়েছেন: {answeredCount} / {activeTestSet.questions.length} টি
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-zinc-400">
+                    উত্তর দিয়েছেন: {answeredCount} / {activeTestSet.questions.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => setTestSubmitted(true)}
-                    className="min-h-[46px] px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold inline-flex items-center gap-2"
+                    className="min-h-[42px] px-5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold inline-flex items-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>পরীক্ষা জমা দিন ও মার্কস দেখুন</span>
+                    <span>জমা দিন ও মার্কস দেখুন</span>
                   </button>
                 </div>
               )}
@@ -877,23 +805,16 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
 
       {/* TOOL 4: Note Maker + PDF Download */}
       {activeTool === 'note_maker' && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              ৪. নোট মেকার + PDF ডাউনলোড
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              যেকোনো অধ্যায়ের নোট AI দিয়ে তৈরি করুন বা নিজে এডিট করে এক ক্লিকে সুন্দর বাংলা PDF ডাউনলোড করুন।
-            </p>
-          </div>
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-4 sm:p-5 space-y-4">
+          <h2 className="text-base font-semibold text-white">নোট মেকার ও PDF</h2>
 
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={noteTopic}
               onChange={(e) => setNoteTopic(e.target.value)}
-              placeholder="কোন বিষয়ে নোট বানাতে চান? (যেমন: সালোকসংশ্লেষণ / Tense-এর সহজ নিয়ম)"
-              className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+              placeholder="কোন বিষয়ে নোট বানাতে চান?"
+              className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-black border border-white/15 text-sm text-white placeholder-zinc-500"
             />
             <button
               type="button"
@@ -904,76 +825,55 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                 void runEducationAi({
                   subject: 'নোট মেকার',
                   level: 'সহজ বাংলা নোট',
-                  question: `"${topic}" বিষয়ের ওপর পরীক্ষার জন্য চমৎকার, পয়েন্ট আকারে গুছানো সহজ বাংলা নোট (সংজ্ঞা, মূল পয়েন্ট ও উদাহরণসহ) তৈরি করে দাও।`,
+                  question: `"${topic}" বিষয়ের ওপর সহজ বাংলায় নোট তৈরি করে দাও।`,
                   onFinalAnswer: (generated) => setNoteContent(generated),
                 });
               }}
-              className="min-h-[44px] px-5 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0"
+              className="min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              <span>{loading ? 'নোট তৈরি হচ্ছে...' : 'AI দিয়ে নোট বানান'}</span>
+              <span>AI দিয়ে নোট বানান</span>
             </button>
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div>
-              <label className="block text-xs font-semibold mb-1">নোটের শিরোনাম (PDF Title)</label>
-              <input
-                type="text"
-                value={noteTitle}
-                onChange={(e) => setNoteTitle(e.target.value)}
-                className="w-full min-h-[42px] px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold"
-              />
-            </div>
+          <div className="space-y-3 pt-2 border-t border-white/10">
+            <input
+              type="text"
+              value={noteTitle}
+              onChange={(e) => setNoteTitle(e.target.value)}
+              placeholder="নোটের শিরোনাম"
+              className="w-full min-h-[40px] px-3.5 rounded-xl bg-black border border-white/15 text-sm font-semibold text-white"
+            />
 
-            <div>
-              <label className="block text-xs font-semibold mb-1">নোটের মূল লেখা (ইচ্ছামতো এডিট করতে পারবেন)</label>
-              <textarea
-                rows={7}
-                value={noteContent}
-                onChange={(e) => setNoteContent(e.target.value)}
-                className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm leading-relaxed"
-              />
-            </div>
+            <textarea
+              rows={6}
+              value={noteContent}
+              onChange={(e) => setNoteContent(e.target.value)}
+              className="w-full p-3.5 rounded-xl bg-black border border-white/15 text-sm text-white leading-relaxed"
+            />
 
-            {pdfNotice && (
-              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                {pdfNotice}
-              </p>
-            )}
+            {pdfNotice && <p className="text-xs text-emerald-400">{pdfNotice}</p>}
 
             <div className="flex justify-end">
               <button
                 type="button"
                 disabled={pdfDownloading || !noteContent.trim()}
                 onClick={handleDownloadPdf}
-                className="min-h-[46px] px-6 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm"
+                className="min-h-[42px] px-5 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2"
               >
-                {pdfDownloading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Download className="w-4 h-4" />
-                )}
-                <span>{pdfDownloading ? 'PDF তৈরি হচ্ছে...' : 'PDF ডাউনলোড করুন'}</span>
+                {pdfDownloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                <span>PDF ডাউনলোড</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* TOOL 5: Voice Question (Mic Button) */}
+      {/* TOOL 5: Voice Question */}
       {activeTool === 'voice_question' && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              ৫. ভয়েস প্রশ্ন — মাইক বাটন
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              মাইক বাটনে চাপ দিয়ে বাংলায় বা ইংরেজিতে মুখে প্রশ্ন বলুন, কথা টেক্সট হয়ে গেলে উত্তর নিন (চাইলে উত্তর শুনতেও পারবেন)।
-            </p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col items-center text-center gap-3">
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-white">ভয়েস প্রশ্ন</h2>
             <VoiceInputButton
               language="bn"
               onTranscript={(spoken) =>
@@ -981,18 +881,16 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
               }
               onError={(err) => setError(typeof err === 'string' ? err : err.message)}
               disabled={loading || !isOnline}
+              compact
             />
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              মাইক বাটনে চাপ দিয়ে আপনার প্রশ্নটি পরিষ্কারভাবে বলুন
-            </p>
           </div>
 
           <textarea
             rows={3}
             value={voiceText}
             onChange={(e) => setVoiceText(e.target.value)}
-            placeholder="আপনার বলা প্রশ্ন এখানে দেখাবে (প্রয়োজনে এডিটও করতে পারবেন)..."
-            className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+            placeholder="মাইক বাটনে চাপ দিয়ে প্রশ্ন বলুন অথবা এখানে লিখুন..."
+            className="w-full p-3.5 rounded-xl bg-black border border-white/15 text-sm text-white placeholder-zinc-500"
           />
 
           <div className="flex justify-end">
@@ -1006,52 +904,29 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                   question: voiceText.trim(),
                 })
               }
-              className="min-h-[44px] px-6 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2"
+              className="min-h-[42px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              <span>{loading ? 'উত্তর তৈরি হচ্ছে...' : 'প্রশ্নের উত্তর নিন'}</span>
+              <span>উত্তর নিন</span>
             </button>
           </div>
         </div>
       )}
 
-      {/* TOOL 6: Easy Bengali Explainer */}
+      {/* TOOL 6: Simple Bengali Explainer */}
       {activeTool === 'simple_bangla' && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              ৬. সহজ বাংলায় বোঝানো
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              বইয়ের যেকোনো কঠিন প্যারাগ্রাফ, ইংরেজি অনুচ্ছেদ বা বিজ্ঞানের সূত্র এখানে লিখুন বা পেস্ট করুন — বন্ধুর মতো সহজ বাংলায় উদাহরণসহ বুঝিয়ে দেবো।
-            </p>
-          </div>
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-4 sm:p-5 space-y-4">
+          <h2 className="text-base font-semibold text-white">সহজ বাংলায় বোঝানো</h2>
 
           <textarea
             rows={4}
             value={hardText}
             onChange={(e) => setHardText(e.target.value)}
-            placeholder="যেকোনো কঠিন পড়া বা ইংরেজি লাইন এখানে লিখুন (যেমন: ওহমের সূত্র কী এবং এটি কীভাবে কাজ করে?)"
-            className="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+            placeholder="যেকোনো কঠিন পড়া বা ইংরেজি লাইন লিখুন..."
+            className="w-full p-3.5 rounded-xl bg-black border border-white/15 text-sm text-white placeholder-zinc-500"
           />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
-              {[
-                'সালোকসংশ্লেষণ প্রক্রিয়া সহজ বাংলায় বুঝিয়ে দাও',
-                'ব্যাংকিং ও চক্রবৃদ্ধি সুদের নিয়ম উদাহরণসহ বুঝিয়ে দাও',
-              ].map((sample) => (
-                <button
-                  key={sample}
-                  type="button"
-                  onClick={() => setHardText(sample)}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950/40"
-                >
-                  {sample}
-                </button>
-              ))}
-            </div>
-
+          <div className="flex justify-end">
             <button
               type="button"
               disabled={loading || !hardText.trim()}
@@ -1059,13 +934,13 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
                 void runEducationAi({
                   subject: 'সহজ বাংলায় বোঝানো',
                   level: 'সহজ ব্যাখ্যা',
-                  question: `নিচের বিষয়টি একদম সহজ-সরল বাংলায় (কঠিন শব্দ এড়িয়ে বাস্তব জীবনের উদাহরণ দিয়ে ধাপে ধাপে) বুঝিয়ে দাও:\n\n${hardText.trim()}`,
+                  question: `নিচের বিষয়টি একদম সহজ-সরল বাংলায় উদাহরণ দিয়ে ধাপে ধাপে বুঝিয়ে দাও:\n\n${hardText.trim()}`,
                 })
               }
-              className="min-h-[44px] px-6 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2"
+              className="min-h-[42px] px-5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <BookOpenCheck className="w-4 h-4" />}
-              <span>{loading ? 'বোঝানো হচ্ছে...' : 'সহজ বাংলায় বুঝুন'}</span>
+              <span>সহজ বাংলায় বুঝুন</span>
             </button>
           </div>
         </div>
@@ -1082,18 +957,16 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
       />
 
       {loading && !answer && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-          <Loader2 className="w-5 h-5 animate-spin text-blue-700 dark:text-blue-400 shrink-0" />
-          <span>সহজ বাংলায় উত্তর তৈরি হচ্ছে...</span>
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-5 flex items-center gap-3 text-sm text-zinc-300">
+          <Loader2 className="w-4 h-4 animate-spin text-blue-400 shrink-0" />
+          <span>উত্তর তৈরি হচ্ছে...</span>
         </div>
       )}
 
       {Boolean(answer) && answer && activeTool !== 'model_test' && (
-        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              সহজ বাংলায় উত্তর
-            </h3>
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+            <h3 className="text-sm font-semibold text-white">উত্তর</h3>
             <VoiceOutputButton text={answer} language="bn" compact />
           </div>
           <RichAnswer content={answer} isStreaming={loading} language="bn" />
@@ -1102,3 +975,4 @@ export const StudyToolsPage: React.FC<StudyToolsPageProps> = ({
     </div>
   );
 };
+

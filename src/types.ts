@@ -7,6 +7,7 @@ export type AppPage =
   | 'qawmi'
   | 'alia'
   | 'islamic'
+  | 'islamic_choto_kaj'
   | 'quran'
   | 'jobs'
   | 'health'

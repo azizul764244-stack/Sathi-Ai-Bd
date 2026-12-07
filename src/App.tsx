@@ -9,6 +9,7 @@ import { EducationPage } from './pages/EducationPage';
 import { HealthPage } from './pages/HealthPage';
 import { HistoryView, ProfileView } from './pages/HistoryAndProfilePage';
 import { AllToolsView, HomeView } from './pages/HomeAndToolsPage';
+import { IslamicChotoKajPage } from './pages/IslamicChotoKajPage';
 import { IslamicHafezPage } from './pages/IslamicHafezPage';
 import { JobsPage } from './pages/JobsPage';
 import { MadrasahPage } from './pages/MadrasahPage';
@@ -429,6 +430,18 @@ function AppInner({
       )}
 
       {currentPage === 'quran' && <QuranPage />}
+
+      {currentPage === 'islamic_choto_kaj' && (
+        <IslamicChotoKajPage
+          isOnline={isOnline}
+          responseLanguage={responseLanguage}
+          activeModel={appState.integrations.geminiModel}
+          availableModels={appState.integrations.availableModels}
+          onSwitchModel={handleSwitchModel}
+          onBusyChange={handleBusyChange}
+          onResultSuccess={(item, quota) => handleResultSuccess(item, quota)}
+        />
+      )}
 
       {currentPage === 'jobs' && (
         <JobsPage

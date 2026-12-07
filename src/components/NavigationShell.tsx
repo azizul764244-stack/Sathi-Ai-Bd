@@ -6,8 +6,6 @@ import {
   BookOpenCheck,
   Briefcase,
   Check,
-  ChevronDown,
-  ChevronRight,
   Cpu,
   Crown,
   Film,
@@ -190,17 +188,26 @@ export const CORE_SEVEN_FEATURES: {
     id: 'quran',
     labelEn: 'Quran Sharif',
     labelBn: 'কুরআন শরীফ',
-    subtitleEn: '114 Surahs · Audio & Meaning',
-    subtitleBn: '১১৪টি সূরা · তিলাওয়াত ও অর্থ',
+    subtitleEn: '114 Surahs',
+    subtitleBn: '১১৪টি সূরা',
     icon: BookOpen,
     accentClass: 'text-emerald-400',
+  },
+  {
+    id: 'islamic_choto_kaj',
+    labelEn: 'Islamic Choto Kaj',
+    labelBn: 'ইসলামিক ছোট কাজ',
+    subtitleEn: 'Daily Duas & Islamic GK',
+    subtitleBn: 'দৈনন্দিন দোয়া ও ইসলামিক জ্ঞান',
+    icon: MoonStar,
+    accentClass: 'text-emerald-300',
   },
   {
     id: 'assistant',
     labelEn: 'AI Chat Assistant',
     labelBn: 'AI চ্যাট সহকারী',
     subtitleEn: 'Chat, Voice, Photo & File AI',
-    subtitleBn: 'বাংলা ও ইংরেজি AI চ্যাট',
+    subtitleBn: 'চ্যাট, ভয়েস, ছবি ও ফাইল AI',
     icon: MessageSquareText,
     accentClass: 'text-blue-400',
   },
@@ -208,8 +215,8 @@ export const CORE_SEVEN_FEATURES: {
     id: 'education',
     labelEn: 'School (Class 6 to HSC)',
     labelBn: 'স্কুল (Class 6 to HSC)',
-    subtitleEn: 'SSC, HSC & Class 6–8 Study',
-    subtitleBn: 'ক্লাস ৬ থেকে HSC পর্যন্ত',
+    subtitleEn: 'Class 6 to HSC',
+    subtitleBn: 'ক্লাস ৬ থেকে HSC',
     icon: GraduationCap,
     accentClass: 'text-sky-400',
   },
@@ -217,8 +224,8 @@ export const CORE_SEVEN_FEATURES: {
     id: 'study_tools',
     labelEn: 'Study Tools',
     labelBn: 'পড়াশোনা টুলস',
-    subtitleEn: 'Photo Math, Model Test & PDF Notes',
-    subtitleBn: 'ছবিতে অংক, মডেল টেস্ট ও নোট',
+    subtitleEn: 'Photo Math, Model Test',
+    subtitleBn: 'ছবিতে অংক, মডেল টেস্ট',
     icon: BookOpenCheck,
     accentClass: 'text-purple-400',
   },
@@ -229,25 +236,7 @@ export const CORE_SEVEN_FEATURES: {
     subtitleEn: 'Noorani to Dawra-e-Hadith',
     subtitleBn: 'নূরানী থেকে দাওরায়ে হাদিস',
     icon: BookOpen,
-    accentClass: 'text-emerald-300',
-  },
-  {
-    id: 'alia',
-    labelEn: 'Alia Madrasah',
-    labelBn: 'আলিয়া মাদ্রাসা',
-    subtitleEn: 'Ebtedayi to Kamil',
-    subtitleBn: 'ইবতেদায়ী থেকে কামিল',
-    icon: BookOpen,
     accentClass: 'text-teal-400',
-  },
-  {
-    id: 'islamic',
-    labelEn: 'Islam & Hafez',
-    labelBn: 'ইসলাম ও হাফেজ',
-    subtitleEn: 'Hifz Tracker, Hadith, Dua & Prayer',
-    subtitleBn: 'হাফেজ ট্র্যাকার, হাদিস, দোয়া ও নামাজ',
-    icon: MoonStar,
-    accentClass: 'text-indigo-400',
   },
 ];
 
@@ -284,7 +273,6 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'general' | 'help'>('general');
-  const [toolsExpanded, setToolsExpanded] = useState(false);
   const [chatSearch, setChatSearch] = useState('');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
@@ -472,15 +460,8 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
     });
   }, [conversations, chatSearch]);
 
-  const extraToolItems = useMemo(
-    () =>
-      SIDEBAR_NAV_ITEMS.filter(
-        (i) =>
-          i.group === 'tools' &&
-          !CORE_SEVEN_FEATURES.some((core) => core.id === i.id)
-      ),
-    []
-  );
+  const displayUserName =
+    !user.name || user.name === 'Sathi User' ? 'Sathi Bondhu' : user.name;
 
   const isChatScreen = currentPage === 'assistant';
 
@@ -730,21 +711,6 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
           ) : (
             children
           )}
-
-          <footer className="mt-10 pt-4 border-t border-white/10 text-center text-xs text-zinc-500">
-            <div className="flex justify-center gap-4 mb-2">
-              <a href="/about.html" className="hover:text-zinc-300 underline">
-                {t('About Us', 'আমাদের সম্পর্কে')}
-              </a>
-              <a href="/privacy.html" className="hover:text-zinc-300 underline">
-                {t('Privacy Policy', 'প্রাইভেসি পলিসি')}
-              </a>
-              <a href="/contact.html" className="hover:text-zinc-300 underline">
-                {t('Contact Us', 'যোগাযোগ')}
-              </a>
-            </div>
-            <p>Sathi AI BD © 2026</p>
-          </footer>
         </main>
       )}
 
@@ -805,10 +771,10 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
 
             {/* Scrollable Restored 7 Features + Chat History + Extra Tools */}
             <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
-              {/* All 7 Restored Original Features (Always Visible) */}
+              {/* Sathi AI Features / Dashboard */}
               <div className="space-y-1">
                 <div className="px-2 pb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                  <span>{t('Sathi AI Features', 'সকল মূল ফিচার (৭টি)')}</span>
+                  <span>{t('Sathi AI Features', 'SATHI AI FEATURES')}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -817,7 +783,7 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
                     }}
                     className="text-blue-400 hover:text-blue-300 normal-case font-medium"
                   >
-                    {t('Dashboard', 'ড্যাশবোর্ড')}
+                    {t('Dashboard', 'Dashboard')}
                   </button>
                 </div>
 
@@ -854,159 +820,109 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
                 </div>
               </div>
 
-              {/* Chat History */}
-              <div className="pt-2 border-t border-white/10 space-y-1">
-                <div className="px-2 pb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                  <span>{t('Chat History', 'চ্যাট ইতিহাস')}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDrawerOpen(false);
-                      onNavigate('history');
-                    }}
-                    className="text-blue-400 hover:text-blue-300 normal-case font-medium"
-                  >
-                    {t('View All', 'সব দেখুন')}
-                  </button>
-                </div>
-
-                {filteredConversations.length === 0 ? (
-                  <p className="px-2.5 py-2 text-xs text-zinc-500">
-                    {chatSearch.trim()
-                      ? t('No matching chats.', 'কোনো চ্যাট পাওয়া যায়নি।')
-                      : t('No conversations yet.', 'এখনো কোনো কথোপকথন নেই।')}
-                  </p>
-                ) : (
-                  <div className="space-y-0.5">
-                    {filteredConversations.slice(0, 30).map((conv) => {
-                      const isActive = currentPage === 'assistant' && activeConversationId === conv.id;
-                      const isRenaming = renamingId === conv.id;
-
-                      return (
-                        <div
-                          key={conv.id}
-                          className={`group rounded-xl transition-colors ${
-                            isActive ? 'bg-white/12 text-white' : 'hover:bg-white/8 text-zinc-300'
-                          }`}
-                        >
-                          {isRenaming ? (
-                            <div className="p-1.5 flex items-center gap-1">
-                              <input
-                                type="text"
-                                value={renameDraft}
-                                onChange={(e) => setRenameDraft(e.target.value)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') void handleSaveRename(conv.id);
-                                  if (e.key === 'Escape') setRenamingId(null);
-                                }}
-                                autoFocus
-                                className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-black border border-white/20 text-xs text-white focus:outline-none"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => void handleSaveRename(conv.id)}
-                                aria-label={t('Save name', 'নাম সংরক্ষণ')}
-                                className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0"
-                              >
-                                <Check className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-1 pr-1">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenConversation(conv.id)}
-                                className="flex-1 min-w-0 min-h-[42px] px-2.5 py-2 flex items-center gap-2 text-left text-xs"
-                              >
-                                {conv.pinned ? (
-                                  <Pin className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                                ) : (
-                                  <MessageSquare className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                                )}
-                                <span className="truncate font-medium">{conv.title}</span>
-                              </button>
-
-                              <div className="flex items-center shrink-0 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                                <button
-                                  type="button"
-                                  onClick={() => void handleTogglePin(conv)}
-                                  aria-label={conv.pinned ? t('Unpin chat', 'পিন সরান') : t('Pin chat', 'পিন করুন')}
-                                  className="w-7 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"
-                                >
-                                  <Pin className={`w-3 h-3 ${conv.pinned ? 'text-blue-400' : ''}`} />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setRenamingId(conv.id);
-                                    setRenameDraft(conv.title);
-                                  }}
-                                  aria-label={t('Rename chat', 'নাম বদলান')}
-                                  className="w-7 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteConversation(conv.id)}
-                                  aria-label={t('Delete chat', 'চ্যাট মুছুন')}
-                                  className="w-7 h-8 rounded-lg hover:bg-rose-500/20 flex items-center justify-center text-zinc-400 hover:text-rose-400"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+              {/* Saved Chats (shown cleanly when available or searching) */}
+              {(filteredConversations.length > 0 || chatSearch.trim().length > 0) && (
+                <div className="pt-2 border-t border-white/10 space-y-1">
+                  <div className="px-2 pb-1 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                    <span>{t('Chats', 'চ্যাট')}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDrawerOpen(false);
+                        onNavigate('history');
+                      }}
+                      className="text-blue-400 hover:text-blue-300 normal-case font-medium"
+                    >
+                      {t('View All', 'সব')}
+                    </button>
                   </div>
-                )}
-              </div>
 
-              {/* Additional Tools (Jobs, Health, Social, Video, Photo) */}
-              {extraToolItems.length > 0 && (
-                <div className="pt-2 border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => setToolsExpanded((v) => !v)}
-                    className="w-full min-h-[40px] px-2.5 rounded-xl hover:bg-white/8 flex items-center justify-between text-xs font-semibold text-zinc-400 transition-colors"
-                  >
-                    <span className="flex items-center gap-2">
-                      <LayoutGrid className="w-4 h-4 text-zinc-400" />
-                      <span>{t('More Tools', 'আরও টুলস')}</span>
-                    </span>
-                    {toolsExpanded ? (
-                      <ChevronDown className="w-4 h-4 text-zinc-500" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 text-zinc-500" />
-                    )}
-                  </button>
+                  {filteredConversations.length === 0 ? (
+                    <p className="px-2.5 py-2 text-xs text-zinc-500">
+                      {t('No matching chats.', 'কোনো চ্যাট পাওয়া যায়নি।')}
+                    </p>
+                  ) : (
+                    <div className="space-y-0.5">
+                      {filteredConversations.slice(0, 20).map((conv) => {
+                        const isActive = currentPage === 'assistant' && activeConversationId === conv.id;
+                        const isRenaming = renamingId === conv.id;
 
-                  {toolsExpanded && (
-                    <div className="mt-1 space-y-0.5 pl-1">
-                      {extraToolItems.map((item) => {
-                        const Icon = item.icon;
-                        const active = currentPage === item.id;
                         return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                              setDrawerOpen(false);
-                              onNavigate(item.id);
-                            }}
-                            className={`w-full min-h-[40px] px-2.5 rounded-xl flex items-center gap-2.5 text-xs text-left transition-colors ${
-                              active
-                                ? 'bg-blue-600/20 text-blue-300 font-semibold'
-                                : 'text-zinc-300 hover:bg-white/8 hover:text-white'
+                          <div
+                            key={conv.id}
+                            className={`group rounded-xl transition-colors ${
+                              isActive ? 'bg-white/12 text-white' : 'hover:bg-white/8 text-zinc-300'
                             }`}
                           >
-                            <Icon className="w-4 h-4 shrink-0" />
-                            <span className="truncate">
-                              {uiLang === 'bn' ? item.labelBn : item.labelEn}
-                            </span>
-                          </button>
+                            {isRenaming ? (
+                              <div className="p-1.5 flex items-center gap-1">
+                                <input
+                                  type="text"
+                                  value={renameDraft}
+                                  onChange={(e) => setRenameDraft(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') void handleSaveRename(conv.id);
+                                    if (e.key === 'Escape') setRenamingId(null);
+                                  }}
+                                  autoFocus
+                                  className="flex-1 min-w-0 px-2 py-1.5 rounded-lg bg-black border border-white/20 text-xs text-white focus:outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => void handleSaveRename(conv.id)}
+                                  aria-label={t('Save name', 'নাম সংরক্ষণ')}
+                                  className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1 pr-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenConversation(conv.id)}
+                                  className="flex-1 min-w-0 min-h-[40px] px-2.5 py-1.5 flex items-center gap-2 text-left text-xs"
+                                >
+                                  {conv.pinned ? (
+                                    <Pin className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                  ) : (
+                                    <MessageSquare className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                                  )}
+                                  <span className="truncate font-medium">{conv.title}</span>
+                                </button>
+
+                                <div className="flex items-center shrink-0 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleTogglePin(conv)}
+                                    aria-label={conv.pinned ? t('Unpin chat', 'পিন সরান') : t('Pin chat', 'পিন করুন')}
+                                    className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"
+                                  >
+                                    <Pin className={`w-3 h-3 ${conv.pinned ? 'text-blue-400' : ''}`} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setRenamingId(conv.id);
+                                      setRenameDraft(conv.title);
+                                    }}
+                                    aria-label={t('Rename chat', 'নাম বদলান')}
+                                    className="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteConversation(conv.id)}
+                                    aria-label={t('Delete chat', 'চ্যাট মুছুন')}
+                                    className="w-7 h-7 rounded-lg hover:bg-rose-500/20 flex items-center justify-center text-zinc-400 hover:text-rose-400"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
@@ -1015,7 +931,7 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
               )}
             </div>
 
-            {/* Drawer Footer: Account, Settings, Help & Legal */}
+            {/* Bottom: Sathi Bondhu - Free • 12/12 left, Settings, Support, Log out */}
             <div className="p-2.5 border-t border-white/10 bg-[#09090b] space-y-1.5">
               <button
                 type="button"
@@ -1028,19 +944,19 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
                 {user.avatarUrl ? (
                   <img
                     src={user.avatarUrl}
-                    alt={user.name}
+                    alt={displayUserName}
                     className="w-9 h-9 rounded-full object-cover border border-white/15 shrink-0"
                   />
                 ) : (
                   <div className="w-9 h-9 rounded-full bg-blue-600/25 border border-blue-500/30 flex items-center justify-center text-blue-300 text-xs font-bold shrink-0">
-                    {user.name?.charAt(0)?.toUpperCase() || 'U'}
+                    {displayUserName.charAt(0).toUpperCase() || 'S'}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-white truncate">{user.name}</p>
+                  <p className="text-xs font-semibold text-white truncate">{displayUserName}</p>
                   <p className="text-[11px] text-zinc-400 truncate">
-                    {subscription.isPaid ? t('Pro', 'প্রো') : t('Free', 'ফ্রি')} ·{' '}
-                    {remainingToday}/{quota.dailyLimit} {t('left', 'বাকি')}
+                    {subscription.isPaid ? t('Pro', 'প্রো') : t('Free', 'Free')} •{' '}
+                    {remainingToday}/{quota.dailyLimit} {t('left', 'left')}
                   </p>
                 </div>
               </button>
@@ -1089,20 +1005,6 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
                   <span>{loggingOut ? t('Logging out...', 'লগআউট হচ্ছে...') : t('Log out', 'লগআউট')}</span>
                 </button>
               )}
-
-              <div className="pt-1 flex items-center justify-center gap-3 text-[11px] text-zinc-500">
-                <a href="/about.html" className="hover:text-zinc-300">
-                  {t('About', 'পরিচিতি')}
-                </a>
-                <span aria-hidden="true">·</span>
-                <a href="/privacy.html" className="hover:text-zinc-300">
-                  {t('Privacy', 'প্রাইভেসি')}
-                </a>
-                <span aria-hidden="true">·</span>
-                <a href="/contact.html" className="hover:text-zinc-300">
-                  {t('Contact', 'যোগাযোগ')}
-                </a>
-              </div>
             </div>
           </aside>
         </div>

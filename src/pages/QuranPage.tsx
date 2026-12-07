@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Bookmark,
   BookmarkCheck,
-  BookOpen,
   Check,
   Copy,
   Loader2,
@@ -554,20 +553,20 @@ export const QuranPage: React.FC = () => {
       activeVoice.surahNumber === surah.number &&
       activeVoice.kind === kind;
 
-    const mainLabel = kind === 'arabic' ? '🔊 আরবি তিলাওয়াত' : '🔊 বাংলা অর্থ';
+    const mainLabel = kind === 'arabic' ? 'আরবি তিলাওয়াত' : 'বাংলা অর্থ';
     const thisError =
       audioError && audioError.surahNumber === surah.number && audioError.kind === kind
         ? audioError.message
         : null;
 
     return (
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           {!isThisActive ? (
             <button
               type="button"
               onClick={() => startSurahAudio(surah, kind)}
-              className="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors border bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors bg-emerald-700 hover:bg-emerald-600 text-white"
             >
               <Volume2 className="w-4 h-4" />
               <span>{mainLabel}</span>
@@ -578,24 +577,22 @@ export const QuranPage: React.FC = () => {
                 type="button"
                 onClick={() => handleTogglePlayPauseResume(surah, kind)}
                 disabled={activeVoice.status === 'loading'}
-                className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors border disabled:opacity-75 ${
-                  activeVoice.status === 'playing'
-                    ? 'bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-700 shadow-sm'
-                    : activeVoice.status === 'paused'
-                      ? 'bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shadow-sm'
-                      : 'bg-emerald-600 text-white border-emerald-600'
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-75 ${
+                  activeVoice.status === 'paused'
+                    ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                    : 'bg-emerald-700 hover:bg-emerald-600 text-white'
                 }`}
               >
                 {activeVoice.status === 'loading' ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : activeVoice.status === 'playing' ? (
-                  <Pause className="w-4 h-4" />
+                  <Pause className="w-3.5 h-3.5" />
                 ) : (
-                  <Play className="w-4 h-4 fill-current" />
+                  <Play className="w-3.5 h-3.5 fill-current" />
                 )}
                 <span>
                   {activeVoice.status === 'loading'
-                    ? 'অডিও লোড হচ্ছে...'
+                    ? 'লোড হচ্ছে...'
                     : activeVoice.status === 'playing'
                       ? 'Pause'
                       : 'Resume'}
@@ -605,22 +602,22 @@ export const QuranPage: React.FC = () => {
               <button
                 type="button"
                 onClick={stopAllPlayback}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors border bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-200 border-rose-200 dark:border-rose-800 hover:bg-rose-100"
+                className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors border border-rose-500/30 bg-rose-950/40 text-rose-300 hover:bg-rose-950/70"
               >
-                <Square className="w-3.5 h-3.5 fill-current" />
+                <Square className="w-3 h-3 fill-current" />
                 <span>Stop</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleRestartFromBeginning(surah, kind)}
-                className="min-h-[42px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors border bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                className="min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors border border-white/15 bg-black text-zinc-200 hover:bg-white/10"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>আবার শুরু থেকে</span>
+                <span>শুরু থেকে</span>
               </button>
 
-              <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 px-2">
+              <span className="text-xs font-mono text-zinc-400 px-1">
                 {formatDurationBn(activeVoice.currentTimeSec)}
                 {activeVoice.durationSec > 0
                   ? ` / ${formatDurationBn(activeVoice.durationSec)}`
@@ -631,15 +628,15 @@ export const QuranPage: React.FC = () => {
         </div>
 
         {thisError && (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-rose-300 bg-rose-950/40 border border-rose-500/30 rounded-xl px-3 py-2">
             <span>{thisError}</span>
             <button
               type="button"
               onClick={() => startSurahAudio(surah, kind)}
-              className="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold inline-flex items-center gap-1.5 shrink-0"
+              className="px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-semibold inline-flex items-center gap-1 shrink-0"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>আবার চেষ্টা করুন</span>
+              <RefreshCw className="w-3 h-3" />
+              <span>আবার চেষ্টা</span>
             </button>
           </div>
         )}
@@ -647,31 +644,25 @@ export const QuranPage: React.FC = () => {
     );
   };
 
-  // Detailed Surah View — Complete Quran Audio System with 2 dedicated Voice Buttons
   if (selectedSurah) {
     const prevSurah = QURAN_SURAHS.find((s) => s.number === selectedSurah.number - 1) ?? null;
     const nextSurah = QURAN_SURAHS.find((s) => s.number === selectedSurah.number + 1) ?? null;
     const isSurahSaved = savedSurahSet.has(selectedSurah.number);
     const isSurahCopied = copiedId === `surah:${selectedSurah.number}`;
 
-    const isArabicActive =
-      activeVoice?.surahNumber === selectedSurah.number && activeVoice.kind === 'arabic';
-    const isMeaningActive =
-      activeVoice?.surahNumber === selectedSurah.number && activeVoice.kind === 'meaning';
-
     return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-3xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               stopAllPlayback();
               setSelectedSurah(null);
             }}
-            className="min-h-[42px] px-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-2 transition-colors"
+            className="min-h-[40px] px-3.5 rounded-xl bg-[#111115] border border-white/10 hover:border-white/25 text-xs sm:text-sm font-medium text-zinc-200 inline-flex items-center gap-2"
           >
-            <ArrowLeft className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-            <span>১১৪ সূরার তালিকায় ফিরুন</span>
+            <ArrowLeft className="w-4 h-4 text-emerald-400" />
+            <span>১১৪ সূরার তালিকা</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -679,48 +670,43 @@ export const QuranPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void openSurah(prevSurah)}
-                className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 rounded-xl bg-[#111115] border border-white/10 text-xs font-medium text-zinc-200 hover:border-white/25 inline-flex items-center gap-1"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>আগের সূরা</span>
+                <span>আগের</span>
               </button>
             )}
             {nextSurah && (
               <button
                 type="button"
                 onClick={() => void openSurah(nextSurah)}
-                className="min-h-[40px] px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1"
+                className="min-h-[38px] px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium inline-flex items-center gap-1"
               >
-                <span>পরের সূরা</span>
+                <span>পরের</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
         </div>
 
-        {/* Surah Header Card */}
-        <div className="rounded-2xl bg-gradient-to-r from-emerald-700 to-green-800 text-white p-5 sm:p-6 shadow-md space-y-4">
+        <div className="rounded-2xl bg-[#111115] border border-white/10 p-5 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span className="text-xs font-semibold text-emerald-100">
-                সূরা নং {toBnDigits(selectedSurah.number)} · {selectedSurah.revelationBn} · মোট{' '}
+              <p className="text-xs text-emerald-400 font-medium">
+                সূরা {toBnDigits(selectedSurah.number)} · {selectedSurah.revelationBn} ·{' '}
                 {toBnDigits(selectedSurah.ayahCount)} আয়াত
-              </span>
-              <h1 className="text-xl sm:text-2xl font-bold mt-1">
+              </p>
+              <h1 className="text-xl font-bold text-white mt-0.5">
                 সূরা {selectedSurah.nameBn} ({selectedSurah.meaningBn})
               </h1>
             </div>
 
-            <p
-              dir="rtl"
-              lang="ar"
-              className="font-quran text-2xl sm:text-3xl font-bold text-emerald-50"
-            >
+            <p dir="rtl" lang="ar" className="font-quran text-2xl sm:text-3xl font-bold text-emerald-300">
               {selectedSurah.nameAr}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
               disabled={loading || ayahs.length === 0}
@@ -734,115 +720,76 @@ export const QuranPage: React.FC = () => {
                   meaningText: meaningFull,
                 })
               }
-              className={`min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-50 ${
-                isSurahCopied
-                  ? 'bg-white text-emerald-800'
-                  : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
-              }`}
+              className="min-h-[38px] px-3.5 rounded-xl bg-black border border-white/15 hover:bg-white/10 text-xs font-semibold text-zinc-200 inline-flex items-center gap-1.5 disabled:opacity-50"
             >
-              {isSurahCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span>{isSurahCopied ? 'পুরো সূরা কপি হয়েছে' : 'কপি'}</span>
+              {isSurahCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{isSurahCopied ? 'কপি হয়েছে' : 'কপি'}</span>
             </button>
 
             <button
               type="button"
               disabled={loading || ayahs.length === 0}
               onClick={() => handleToggleSaveSurah(selectedSurah)}
-              className={`min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-50 ${
+              className={`min-h-[38px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 ${
                 isSurahSaved
-                  ? 'bg-white text-emerald-800'
-                  : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
+                  ? 'bg-emerald-700 border-emerald-600 text-white'
+                  : 'bg-black border-white/15 text-zinc-200 hover:bg-white/10'
               }`}
             >
-              {isSurahSaved ? (
-                <BookmarkCheck className="w-4 h-4" />
-              ) : (
-                <Bookmark className="w-4 h-4" />
-              )}
-              <span>{isSurahSaved ? 'সেভ করা হয়েছে' : 'সেভ'}</span>
+              {isSurahSaved ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
+              <span>{isSurahSaved ? 'সেভ করা' : 'সেভ'}</span>
             </button>
           </div>
         </div>
 
         {loading && (
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 flex flex-col items-center justify-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-            <Loader2 className="w-6 h-6 animate-spin text-emerald-700 dark:text-emerald-400" />
+          <div className="rounded-2xl bg-[#111115] border border-white/10 p-8 flex items-center justify-center gap-3 text-sm text-zinc-300">
+            <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
             <span>সূরা {selectedSurah.nameBn} লোড হচ্ছে...</span>
           </div>
         )}
 
         {error && !loading && (
-          <div className="rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs sm:text-sm text-rose-800 dark:text-rose-200 font-medium">
-              {error}
-            </p>
+          <div className="rounded-2xl bg-rose-950/40 border border-rose-500/30 p-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs sm:text-sm text-rose-200">{error}</p>
             <button
               type="button"
               onClick={() => void openSurah(selectedSurah)}
-              className="min-h-[40px] px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              className="min-h-[38px] px-3.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold inline-flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>আবার চেষ্টা করুন</span>
+              <span>আবার চেষ্টা</span>
             </button>
           </div>
         )}
 
         {!loading && ayahs.length > 0 && (
-          <div className="space-y-5">
-            {/* ১. সম্পূর্ণ আরবি সূরা + 🔊 আরবি তিলাওয়াত */}
-            <section
-              className={`rounded-2xl p-5 sm:p-6 shadow-sm transition-all border-2 space-y-4 ${
-                isArabicActive
-                  ? 'bg-emerald-50/40 dark:bg-emerald-950/30 border-emerald-500 ring-2 ring-emerald-500/25'
-                  : 'bg-white dark:bg-slate-900 border-emerald-200 dark:border-emerald-800/80'
-              }`}
-            >
-              <div className="space-y-3 pb-3 border-b border-emerald-100 dark:border-emerald-900/60">
-                <h2 className="text-sm sm:text-base font-bold text-emerald-900 dark:text-emerald-200">
-                  ১. সম্পূর্ণ আরবি সূরা
-                </h2>
+          <div className="rounded-2xl bg-[#111115] border border-white/10 divide-y divide-white/10">
+            <section className="p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-emerald-400">১. আরবি সূরা</h2>
                 {renderVoiceControlsBar(selectedSurah, 'arabic')}
               </div>
-
-              <div className="rounded-xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/50 px-4 py-5 sm:px-6">
-                <p
-                  dir="rtl"
-                  lang="ar"
-                  className="font-quran text-2xl sm:text-3xl leading-[2.5] font-normal text-slate-900 dark:text-white text-right whitespace-normal"
-                >
-                  {arabicFull}
-                </p>
-              </div>
-            </section>
-
-            {/* ২. সম্পূর্ণ বাংলা উচ্চারণ */}
-            <section className="rounded-2xl p-5 sm:p-6 shadow-sm border-2 bg-white dark:bg-slate-900 border-emerald-200 dark:border-emerald-800/80 space-y-3">
-              <h2 className="text-sm sm:text-base font-bold text-emerald-900 dark:text-emerald-200 pb-3 border-b border-emerald-100 dark:border-emerald-900/60">
-                ২. সম্পূর্ণ বাংলা উচ্চারণ
-              </h2>
-              <p className="text-base sm:text-lg font-medium text-slate-800 dark:text-slate-100 leading-relaxed whitespace-normal break-words">
-                {pronunciationFull}
+              <p
+                dir="rtl"
+                lang="ar"
+                className="font-quran text-2xl sm:text-3xl leading-[2.4] font-normal text-white text-right"
+              >
+                {arabicFull}
               </p>
             </section>
 
-            {/* ৩. সম্পূর্ণ বাংলা অর্থ + 🔊 বাংলা অর্থ */}
-            <section
-              className={`rounded-2xl p-5 sm:p-6 shadow-sm transition-all border-2 space-y-4 ${
-                isMeaningActive
-                  ? 'bg-emerald-50/40 dark:bg-emerald-950/30 border-emerald-500 ring-2 ring-emerald-500/25'
-                  : 'bg-white dark:bg-slate-900 border-emerald-200 dark:border-emerald-800/80'
-              }`}
-            >
-              <div className="space-y-3 pb-3 border-b border-emerald-100 dark:border-emerald-900/60">
-                <h2 className="text-sm sm:text-base font-bold text-emerald-900 dark:text-emerald-200">
-                  ৩. সম্পূর্ণ বাংলা অর্থ
-                </h2>
+            <section className="p-5 space-y-3">
+              <h2 className="text-sm font-semibold text-emerald-400">২. বাংলা উচ্চারণ</h2>
+              <p className="text-base text-zinc-100 leading-relaxed">{pronunciationFull}</p>
+            </section>
+
+            <section className="p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-emerald-400">৩. বাংলা অর্থ</h2>
                 {renderVoiceControlsBar(selectedSurah, 'meaning')}
               </div>
-
-              <p className="text-base sm:text-lg text-slate-700 dark:text-slate-200 leading-relaxed whitespace-normal break-words">
-                {meaningFull}
-              </p>
+              <p className="text-base text-zinc-200 leading-relaxed">{meaningFull}</p>
             </section>
           </div>
         )}
@@ -850,102 +797,80 @@ export const QuranPage: React.FC = () => {
     );
   }
 
-  // Main 114 Surahs List + Saved Surahs View
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl bg-gradient-to-r from-emerald-700 to-green-800 text-white p-5 sm:p-6 shadow-md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-              <BookOpen className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold">কুরআন শরীফ</h1>
-              <p className="text-xs sm:text-sm text-emerald-100 mt-0.5">
-                ১১৪টি সূরা · সম্পূর্ণ আরবি তিলাওয়াত ও বাংলা অর্থের মধুর ভয়েস
-              </p>
-            </div>
-          </div>
-        </div>
+    <div className="max-w-3xl mx-auto space-y-4">
+      <div>
+        <h1 className="text-xl font-bold text-white">কুরআন শরীফ</h1>
+        <p className="text-xs text-zinc-400 mt-0.5">১১৪টি সূরা · আরবি, বাংলা উচ্চারণ, অর্থ ও অডিও</p>
       </div>
 
-      {/* Tabs: 114 Surahs vs Saved Surahs */}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setViewTab('surahs')}
-          className={`min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold border transition-colors ${
+          className={`min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
             viewTab === 'surahs'
-              ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
-              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
+              ? 'bg-emerald-700 text-white border-emerald-600'
+              : 'bg-[#111115] border-white/10 text-zinc-300 hover:border-white/25'
           }`}
         >
-          ১১৪টি সূরার তালিকা
+          ১১৪টি সূরা
         </button>
 
         <button
           type="button"
           onClick={() => setViewTab('saved')}
-          className={`min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-bold border transition-colors ${
+          className={`min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
             viewTab === 'saved'
-              ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
-              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
+              ? 'bg-emerald-700 text-white border-emerald-600'
+              : 'bg-[#111115] border-white/10 text-zinc-300 hover:border-white/25'
           }`}
         >
-          সেভ করা সূরা ({toBnDigits(savedSurahs.length)})
+          সেভ করা ({toBnDigits(savedSurahs.length)})
         </button>
       </div>
 
       {viewTab === 'surahs' && (
         <>
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="সূরার নাম বা নম্বর দিয়ে খুঁজুন (যেমন: ফাতিহা, বাকারা, ইয়াসীন, ১১২)..."
-              className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+              placeholder="সূরার নাম বা নম্বর দিয়ে খুঁজুন..."
+              className="w-full min-h-[42px] pl-10 pr-4 rounded-xl bg-[#111115] border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/25"
             />
           </div>
 
-          <div className="flex flex-col gap-2.5">
+          <div className="rounded-2xl bg-[#111115] border border-white/10 divide-y divide-white/10 overflow-hidden">
             {filteredSurahs.length === 0 ? (
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                কোনো সূরা খুঁজে পাওয়া যায়নি। অন্য নাম বা নম্বর লিখে চেষ্টা করুন।
-              </div>
+              <p className="p-6 text-center text-sm text-zinc-400">কোনো সূরা খুঁজে পাওয়া যায়নি।</p>
             ) : (
               filteredSurahs.map((surah) => (
                 <button
                   key={surah.number}
                   type="button"
                   onClick={() => void openSurah(surah)}
-                  className="w-full text-left p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 transition-colors flex items-center justify-between gap-3"
+                  className="w-full text-left px-4 py-3.5 hover:bg-white/5 transition-colors flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-sm flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-emerald-950/70 border border-emerald-500/20 text-emerald-300 font-semibold text-xs flex items-center justify-center shrink-0">
                       {toBnDigits(surah.number)}
-                    </div>
+                    </span>
                     <div className="min-w-0">
-                      <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                        সূরা {surah.nameBn}
-                      </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                        অর্থ: {surah.meaningBn} · {surah.revelationBn} · {toBnDigits(surah.ayahCount)}{' '}
-                        আয়াত
+                      <h2 className="text-sm font-semibold text-white truncate">সূরা {surah.nameBn}</h2>
+                      <p className="text-xs text-zinc-400 truncate mt-0.5">
+                        {surah.meaningBn} · {surah.revelationBn} · {toBnDigits(surah.ayahCount)} আয়াত
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span
-                      dir="rtl"
-                      lang="ar"
-                      className="font-quran text-xl sm:text-2xl font-bold text-emerald-800 dark:text-emerald-300"
-                    >
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <span dir="rtl" lang="ar" className="font-quran text-xl font-bold text-emerald-300">
                       {surah.nameAr}
                     </span>
-                    <ArrowRight className="w-4 h-4 text-slate-400" />
+                    <ArrowRight className="w-4 h-4 text-zinc-500" />
                   </div>
                 </button>
               ))
@@ -955,16 +880,12 @@ export const QuranPage: React.FC = () => {
       )}
 
       {viewTab === 'saved' && (
-        <div className="space-y-3">
+        <div className="rounded-2xl bg-[#111115] border border-white/10 divide-y divide-white/10 overflow-hidden">
           {savedSurahs.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-              <Bookmark className="w-8 h-8 text-emerald-700 dark:text-emerald-400 mx-auto" />
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                এখনো কোনো সূরা সেভ করা হয়নি
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                যেকোনো সূরা খুলে উপরে থাকা “সেভ” বাটনে ক্লিক করলে এখানে সংরক্ষিত থাকবে।
-              </p>
+            <div className="p-8 text-center space-y-2">
+              <Bookmark className="w-7 h-7 text-emerald-400 mx-auto" />
+              <p className="text-sm font-semibold text-white">এখনো কোনো সূরা সেভ করা হয়নি</p>
+              <p className="text-xs text-zinc-400">সূরা খুলে “সেভ” বাটনে চাপ দিলে এখানে থাকবে।</p>
             </div>
           ) : (
             savedSurahs.map((item) => {
@@ -972,28 +893,25 @@ export const QuranPage: React.FC = () => {
               const matchedMeta = QURAN_SURAHS.find((s) => s.number === item.surahNumber);
 
               return (
-                <div
-                  key={item.surahNumber}
-                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-sm"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                <div key={item.surahNumber} className="p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                      <h3 className="text-sm font-semibold text-white">
                         {toBnDigits(item.surahNumber)}. সূরা {item.nameBn} ({item.nameAr})
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-zinc-400">
                         {item.revelationBn} · {toBnDigits(item.ayahCount)} আয়াত
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2">
                       {matchedMeta && (
                         <button
                           type="button"
                           onClick={() => void openSurah(matchedMeta)}
-                          className="min-h-[34px] px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                          className="min-h-[34px] px-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold"
                         >
-                          সূরা পড়ুন ও শুনুন
+                          খুলুন
                         </button>
                       )}
 
@@ -1009,38 +927,22 @@ export const QuranPage: React.FC = () => {
                             meaningText: item.meaningFull,
                           })
                         }
-                        className={`min-h-[34px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 ${
-                          isCopied
-                            ? 'bg-emerald-700 text-white border-emerald-700'
-                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                        }`}
+                        className="min-h-[34px] px-3 rounded-lg border border-white/15 bg-black text-zinc-200 text-xs font-semibold inline-flex items-center gap-1"
                       >
-                        {isCopied ? (
-                          <Check className="w-3.5 h-3.5" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        <span>{isCopied ? 'কপি হয়েছে' : 'কপি'}</span>
+                        {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{isCopied ? 'কপি' : 'কপি'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleRemoveSavedSurah(item.surahNumber)}
-                        className="min-h-[34px] px-3 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold inline-flex items-center gap-1"
+                        className="min-h-[34px] px-2.5 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-950/40 text-xs"
+                        aria-label="মুছুন"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>মুছুন</span>
                       </button>
                     </div>
                   </div>
-
-                  <p
-                    dir="rtl"
-                    lang="ar"
-                    className="font-quran text-xl leading-[2.2] text-slate-900 dark:text-white text-right line-clamp-2"
-                  >
-                    {item.arabicFull}
-                  </p>
                 </div>
               );
             })
@@ -1050,3 +952,4 @@ export const QuranPage: React.FC = () => {
     </div>
   );
 };
+
